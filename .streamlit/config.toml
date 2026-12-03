@@ -1,0 +1,14 @@
+[server]
+headless = true
+maxUploadSize = 3
+enableXsrfProtection = true
+enableCORS = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+showErrorDetails = "none"
+
+[theme]
+primaryColor = "#227052"

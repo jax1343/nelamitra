@@ -1,0 +1,56 @@
+# Development status · 3 December 2026
+
+Internal delivery deadline: **10 December 2026**. Branch: `codex/inheritance-prototype`.
+
+## Working prototype
+
+- A Kannada or English voice or typed account can suggest multiple fields. Local extraction recognises explicit labels and a small set of expressions. The optional Lyzr adapter accepts quoted evidence from one story and requires consent. Citizens can correct or ignore suggestions.
+- The saved workflow chooses a next question, checks a synthetic RTC, pauses for a discrepancy or dispute, prepares a bilingual handoff, requests approval and confirms the local receipt. A confirmed document difference is retained as a distinct café review state.
+- A private resume code opens one encrypted case. New submissions also require the citizen's separate approval phrase. Revisions invalidate earlier reviews. The citizen can decline and later request a new review.
+- Simulator lookup, submission, rejection and status run over local HTTP with durable SQLite receipts. Lost replies can be retried without duplicate receipts. A rejected parcel can be revised.
+- The CLI, Streamlit entry point, printable HTML and JSON export are runnable. A single-instance Docker deployment recipe is included.
+
+## Verification
+
+Python 3.11.9 on Windows. All **9 unittest cases passed** on December 3. Coverage includes clean intake, dispute, conflicting names and human handoff, lookup miss, incorrect/declined/stale approval, simulated rejection, restart after a dropped reply, exactly one persisted receipt, encrypted storage and deletion, bilingual story suggestions and mocked Lyzr output. A Streamlit screen test saves, locks, resumes and approves a case. The dependency check passed.
+
+The approved CLI sample completed through status confirmation. The running web preview returned a healthy response. At a 390 × 844 Chrome viewport the Kannada sample opened, the voice control rendered, and the page fit without horizontal overflow. Physical-device microphone and transcription accuracy remain unmeasured.
+
+## Open gaps and release dates
+
+| By | Work and acceptance evidence |
+| --- | --- |
+| Dec 4–5 | Test the team's text-only Lyzr agent with synthetic Kannada and mixed-language accounts. Measure field accuracy, cost and latency. Test physical Android microphone permission, dictation correction and spoken prompts. |
+| Dec 6–7 | Ask families and an operator to try the handoff. Compare assisted preparation time, corrections and ability to resume. Obtain reviewed legal guidance and Kannada copy. |
+| Dec 8 | Verify container startup, persistent volume after replacement, HTTPS and weak-network behaviour on the selected staging host. Verify browser/provider data handling before using real records. |
+| Dec 9 | Freeze features, run an independent checkout and three-case rehearsal, record measured outcomes and a backup demo. |
+| Dec 10 | Ship the tested submission and verify all links from a separate device. |
+
+Known limits: unsaved browser edits can be lost on disconnect. The resume code is a bearer secret and permits viewing, editing, export and deletion. Café assistance assumes the citizen sets and keeps their approval phrase privately. There is no staff identity system or account recovery. Cloud speech and Lyzr live calls have not been verified. No external hosting, government credentials or verified legal rules have been supplied.
+
+## Baseline audit
+
+Audited every tracked file on upstream main at 52440c9 (one commit, six files).
+
+| File | Observation |
+| --- | --- |
+| app.py | Streamlit family interview and JSON export exist. Core, RTC extraction, speech and packet imports cannot resolve. Results disappear on rerun. Shared temporary PDF filename could cross case boundaries. Unvalidated imports and raw provider errors can reach users. |
+| demo_cli.py | Imports the same missing core and defaults to a nonexistent fixture. |
+| README.md | Describes 32 tests, a rules engine, knowledge base, citations, samples and packets absent from the Git tree. |
+| RESEARCH.md | Contains conflicting notice periods, secondary sources and a stated lack of advocate review. Preserve as research history. |
+| requirements.txt | Unbounded dependencies, no reproducible start or deployment configuration. |
+| .env.example | Placeholder provider keys only. No working integrations in this revision. |
+
+Baseline on Python 3.11.9: unittest discovery failed (missing tests directory). CLI failed importing nelamitra. Web launch initially failed (Streamlit absent). No prior passing test count can be verified.
+
+## Priorities from the baseline audit
+
+1. **P0** Restore runnable intake, CLI and persistent workflow. Gate sandbox writes on explicit approval. Block ambiguous inputs, survive outages and test restarts.
+2. **P0** Provide a synthetic demonstration and deployment recipe with durable storage, isolated case access and no implicit external processing.
+3. **P1** Pilot Kannada and English intake, confirm dictation before applying, test mobile layout and shared-device operator handoff.
+4. **P1** Exercise an actual host and handset with synthetic records. Collect measured voice quality from native speakers.
+5. **After verification** Integrate only approved legal rules and authorized government test endpoints. Re-test against versioned fixtures before release.
+
+## Request for the research team
+
+Please supply jurisdiction and effective dates, primary source text and reviewer sign-off for supported inheritance scenarios, mandatory documents and exceptions, dispute/referral criteria, notice periods and escalation contacts. Please verify case consent, retention and operator access requirements. For each approved agency test API, provide owner authorization, contract, authentication method and synthetic test identifiers through the appropriate secure channel. Please review Kannada prompts with native speakers. These are open requests for the research handoff.
