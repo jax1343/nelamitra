@@ -7,6 +7,7 @@ from contextlib import closing
 from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
+from .intake import refresh_saved_intake
 
 
 class AccessError(ValueError):
@@ -47,9 +48,14 @@ class Store:
         if not row:
             raise AccessError("Check your case code.")
         try:
-            return row[0], json.loads(Fernet(code.encode()).decrypt(row[1]))
+            state = json.loads(Fernet(code.encode()).decrypt(row[1]))
         except InvalidToken as exc:
             raise AccessError("Case could not be authenticated.") from exc
+        version = row[0]
+        if refresh_saved_intake(state):
+            self.save(code, version, state)
+            version += 1
+        return version, state
 
     def save(self, code, version, state):
         with closing(sqlite3.connect(self.path)) as db, db:

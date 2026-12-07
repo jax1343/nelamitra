@@ -18,8 +18,17 @@ QUESTIONS = {
     "village": ("Which village is named on the record?", "ದಾಖಲೆಯಲ್ಲಿರುವ ಗ್ರಾಮ ಯಾವುದು?"),
     "has_will": ("Does the family report a will?", "ಉಯಿಲು ಇರುವುದಾಗಿ ಕುಟುಂಬ ತಿಳಿಸಿದೆಯೇ?"),
     "dispute": ("Has anyone raised an objection?", "ಯಾರಾದರೂ ಆಕ್ಷೇಪಣೆ ವ್ಯಕ್ತಪಡಿಸಿದ್ದಾರೆಯೇ?"),
-    "document_names": ("Was a name misheard, or do the documents show different names?",
-                       "ಹೆಸರು ತಪ್ಪಾಗಿ ಕೇಳಿಸಿತೇ ಅಥವಾ ದಾಖಲೆಗಳಲ್ಲಿ ಹೆಸರುಗಳು ಬೇರೆ ಇವೆಯೇ?"),
+    "document_names": ("The two document entries differ. What spelling appears on each original?",
+                       "ಎರಡು ದಾಖಲೆಗಳ ನಮೂದುಗಳು ಭಿನ್ನವಾಗಿವೆ. ಪ್ರತಿ ಮೂಲ ದಾಖಲೆಯಲ್ಲಿ ಹೆಸರನ್ನು ಹೇಗೆ ಬರೆದಿದ್ದಾರೆ?"),
+    "reported_owner_name": ("The family's draft answer differs from the document entry. Did we hear the name correctly?",
+                            "ಕುಟುಂಬ ತಿಳಿಸಿದ ಹೆಸರು ಮತ್ತು ದಾಖಲೆಯ ಹೆಸರು ಭಿನ್ನವಾಗಿವೆ. ನಾವು ಹೆಸರನ್ನು ಸರಿಯಾಗಿ ಕೇಳಿಸಿಕೊಂಡೆವೇ?"),
+}
+
+CONCERNS = {
+    "dispute": ("Family reported an objection", "ಕುಟುಂಬವು ಆಕ್ಷೇಪಣೆಯನ್ನು ತಿಳಿಸಿದೆ"),
+    "has_will": ("Family reported a will", "ಕುಟುಂಬವು ಉಯಿಲು ಇದೆ ಎಂದು ತಿಳಿಸಿದೆ"),
+    "document_names": ("RTC and death-certificate entries differ", "ಪಹಣಿ ಮತ್ತು ಮರಣ ಪ್ರಮಾಣಪತ್ರದ ನಮೂದುಗಳು ಭಿನ್ನವಾಗಿವೆ"),
+    "reported_owner_name": ("Check the family's draft answer", "ಕುಟುಂಬ ತಿಳಿಸಿದ ಕರಡು ಹೆಸರನ್ನು ಪರಿಶೀಲಿಸಿ"),
 }
 
 
@@ -42,7 +51,9 @@ def next_question(state):
         if "dispute" in intake["concerns"] or "has_will" in intake["concerns"]:
             return ("Which unresolved issue should the family take to a qualified reviewer?",
                     "ಪರಿಶೀಲಕರೊಂದಿಗೆ ಯಾವ ವಿಚಾರವನ್ನು ಚರ್ಚಿಸಬೇಕು?")
-        return QUESTIONS["document_names"]
+        if "document_names" in intake["concerns"]:
+            return QUESTIONS["document_names"]
+        return QUESTIONS["reported_owner_name"]
     return {
         "operator_review": ("The family confirmed a difference. Which spelling appears on each original, and who can review it?",
                             "ಕುಟುಂಬ ವ್ಯತ್ಯಾಸ ಖಚಿತಪಡಿಸಿದೆ. ಪ್ರತಿ ಮೂಲ ದಾಖಲೆಯಲ್ಲಿರುವ ಹೆಸರು ಯಾವುದು? ಯಾರು ಪರಿಶೀಲಿಸಬಹುದು?"),

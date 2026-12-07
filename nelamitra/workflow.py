@@ -4,6 +4,7 @@ import hmac
 import secrets
 
 from .cases import InputError, comparable, normalize
+from .intake import inspect_case, intake_pause
 from .sandbox import ToolUnavailable
 from .store import Conflict
 
@@ -44,29 +45,15 @@ def revise(store, code, version, raw):
     store.save(code, version, state)
 
 
-def inspect_case(case):
-    fields = {"owner": case.get("deceased_name"), "village": case["land"].get("village"),
-              "survey": case["land"].get("survey_number"), "rtc": case["names_on_documents"].get("rtc"),
-              "dc": case["names_on_documents"].get("death_certificate")}
-    missing = [k for k, v in fields.items() if not v]
-    missing += [k for k in ("has_will", "dispute") if k not in case]
-    concerns = [key for key in ("has_will", "dispute") if case.get(key)]
-    names = [fields["owner"], *case["names_on_documents"].values()]
-    if len({comparable(n) for n in names if n}) > 1:
-        concerns.append("document_names")
-    return {"missing": missing, "concerns": concerns}
-
-
 def next_action(state):
     seen = state["seen"]
+    if "receipt" in seen:
+        return "complete" if seen.get("status") == "sandbox_received" else "check_receipt"
     if "intake" not in seen:
         return "inspect_intake"
-    if seen["intake"]["concerns"]:
-        if state.get("confirmed_document_difference"):
-            return "operator_review"
-        return "needs_review"
-    if seen["intake"]["missing"]:
-        return "needs_input"
+    pause = intake_pause(seen["intake"], state.get("confirmed_document_difference"))
+    if pause:
+        return pause
     if "record" not in seen:
         return "lookup_rtc"
     if seen["record"] is None:
@@ -83,11 +70,7 @@ def next_action(state):
         return "awaiting_approval"
     if seen.get("rejected"):
         return "sandbox_rejected"
-    if "receipt" not in seen:
-        return "submit_simulation"
-    if "status" not in seen:
-        return "check_receipt"
-    return "complete"
+    return "submit_simulation"
 
 
 def advance(store, code, sandbox):

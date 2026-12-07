@@ -1,6 +1,22 @@
-# Development status · 3 December 2026
+# Development status · 7 December 2026
 
-Internal delivery deadline: **10 December 2026**. Branch: `codex/inheritance-prototype`.
+Internal delivery deadline **10 December 2026**, India time. Team-reported competition deadline **13 December**.
+
+## December 7 backend verification
+
+On Windows with Python 3.11.9 the original nine tests passed at `a4a9921`. After the source-comparison fix, all 14 tests passed with loopback HTTP available. Run `python -m unittest discover -s tests -v`. The approved CLI sample reached inspect, RTC lookup, packet preparation, approval, simulated submission and receipt confirmation. Reproduce with `python demo_cli.py samples/case_male_clean.json --approve-simulation` in a dedicated fictional-data directory (or set `--data-dir`).
+
+The agent compares RTC and death-certificate entries separately from the family answer. Missing evidence, a possible transcription error, confirmed document differences, a reported will and a dispute have separate findings. A saved case with the old ambiguous finding is checked on read before an approval or handoff. Regression tests cover source values in the printable handoff, persistent human review after edits, and reopening an already receipted case. The existing lost-response test counts simulator receipts after restart.
+
+The backend branch is `codex/demo-agent`. The combined build, browser walkthrough and presentation assets await Account A's `codex/demo-ui` branch. Docker was unavailable on this machine. No public staging target was supplied. No provider credentials were configured for live evaluation. Lyzr coverage uses mocks, and local story extraction runs offline. Android speech accuracy, café usability, evidence requirements for a specific Karnataka case and corresponding Kannada terminology still need field or research-team validation.
+
+### Architecture research
+
+Goal-directed questions are supported by [docassemble's interview documentation](https://docassemble.org/docs/interviews.html). The [University of Alberta Iron Tech winner](https://www.ualberta.ca/en/law/about/news/2021/4/iron-tech-win.html) gives a precedent for plain-language guided intake. The existing persisted workflow already selects questions from missing evidence and supports interruption, so we retained it.
+
+[Landeed's Karnataka service](https://web.landeed.com/products/karnataka/inheritance-settled) describes a commercial offering. Its backend implementation was unavailable for comparison. The [official Bhoomi description](https://kalaburagi.nic.in/en/service/land-records/) describes mutation and status tracking. Our receipt is issued only by the local simulator. [Hackathon problem 1.2](https://thegavshackathon.com/docs/Tech4Bharat-2026-Problem-Statements.pdf#page=5) informs the case-preparation scope. Legal eligibility, inheritance shares and documentary sufficiency require independent review.
+
+## December 3 baseline
 
 ## Working prototype
 

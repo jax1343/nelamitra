@@ -4,11 +4,12 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
+from html import unescape
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from nelamitra.cases import InputError, parse_file
-from nelamitra.guidance import next_question
+from nelamitra.guidance import CONCERNS, evidence, next_question
 from nelamitra.packet import packet
 from nelamitra.sandbox import Sandbox, ToolUnavailable
 from nelamitra.store import AccessError, Conflict, Store
@@ -86,6 +87,86 @@ class WorkflowTest(unittest.TestCase):
             revise(self.store, self.code, self.version(), case)
             self.assertEqual(self.run_case()["phase"], expected)
         self.assertEqual(self.receipt_count(), 0)
+
+    def test_spoken_answer_is_separate_and_keeps_document_evidence(self):
+        suggested = suggestions("My father Ravi passed away.")
+        case = self.case | {"deceased_name": suggested["owner"]}
+        revise(self.store, self.code, self.version(), case)
+        state = self.run_case()
+        self.assertEqual(state["seen"]["intake"]["concerns"], ["reported_owner_name"])
+        self.assertIn("hear the name", next_question(state)[0])
+        self.assertEqual(state["phase"], "needs_review")
+        with self.assertRaises(Conflict):
+            confirm_document_difference(self.store, self.code, self.version())
+        for (en, kn), value in evidence(state):
+            self.assertIn(f"{en} / {kn} — {value}", unescape(packet(state)))
+        self.assertIn(next_question(state)[0], unescape(packet(state)))
+        self.assertNotIn(CONCERNS["document_names"][0], packet(state))
+        revise(self.store, self.code, self.version(), self.case)
+        self.assertEqual(self.run_case()["phase"], "awaiting_approval")
+
+    def test_missing_document_cannot_be_confirmed_as_a_conflict(self):
+        for field, missing in (("rtc", "dc"), ("death_certificate", "rtc")):
+            case = self.case | {"names_on_documents": {field: "Ravi Kumar"}}
+            revise(self.store, self.code, self.version(), case)
+            state = self.run_case()
+            self.assertEqual(state["phase"], "needs_input")
+            self.assertIn(missing, state["seen"]["intake"]["missing"])
+            self.assertNotIn("document_names", state["seen"]["intake"]["concerns"])
+            with self.assertRaises(Conflict):
+                confirm_document_difference(self.store, self.code, self.version())
+
+    def test_three_distinct_sources_and_other_concerns_survive_handoff_and_edit(self):
+        case = self.case | {"deceased_name": "Ravi", "has_will": True, "dispute": True,
+                            "names_on_documents": {"rtc": "Ravi Kumar", "death_certificate": "Ravi K."}}
+        revise(self.store, self.code, self.version(), case)
+        state = self.run_case()
+        self.assertEqual(set(state["seen"]["intake"]["concerns"]), set(CONCERNS))
+        confirm_document_difference(self.store, self.code, self.version())
+        _, handed_off = self.store.read(self.code)
+        for en, kn in CONCERNS.values():
+            self.assertIn(en, unescape(packet(handed_off)))
+            self.assertIn(kn, packet(handed_off))
+        case.update(deceased_name="Ravi Kumar", names_on_documents={"rtc": "Ravi Kumar", "death_certificate": "Ravi Kumar"})
+        revise(self.store, self.code, self.version(), case)
+        state = self.run_case()
+        self.assertEqual(state["phase"], "needs_review")
+        self.assertEqual(set(state["seen"]["intake"]["concerns"]), {"has_will", "dispute"})
+        self.assertEqual(self.receipt_count(), 0)
+
+    def test_legacy_false_confirmation_repaired_once_before_handoff_or_approval(self):
+        state = self.run_case()
+        state["case"]["deceased_name"] = "Ravi"
+        state["seen"]["intake"]["concerns"] = ["document_names"]
+        state.update(phase="operator_review", confirmed_document_difference=True, handoff="Ask about the spelling")
+        state["history"].append("family_confirmed_document_difference")
+        self.store.save(self.code, self.version(), state)
+        version, recovered = Store(self.tmp.name).read(self.code)
+        self.assertEqual(recovered["phase"], "needs_review")
+        self.assertNotIn("confirmed_document_difference", recovered)
+        self.assertEqual(recovered["history"][:-1], state["history"])
+        self.assertEqual(recovered["handoff"], state["handoff"])
+        self.assertEqual(recovered["seen"]["intake"]["concerns"], ["reported_owner_name"])
+        self.assertEqual(self.store.read(self.code), (version, recovered))
+        with self.assertRaises(Conflict):
+            confirm_document_difference(self.store, self.code, version)
+        with self.assertRaises(Conflict):
+            approve(self.store, self.code, version, PHRASE)
+        self.assertEqual(self.receipt_count(), 0)
+
+    def test_recheck_completed_legacy_case_preserves_receipt_and_never_calls_tools(self):
+        self.run_case()
+        approve(self.store, self.code, self.version(), PHRASE)
+        state = self.run_case()
+        receipt = state["seen"]["receipt"]
+        state["seen"]["intake"]["concerns"] = ["document_names"]
+        self.store.save(self.code, self.version(), state)
+        with patch.object(self.service, "call", side_effect=AssertionError("receipt replay")):
+            recovered = self.run_case()
+        self.assertEqual(recovered["phase"], "complete")
+        self.assertEqual(recovered["seen"]["receipt"], receipt)
+        self.assertEqual(recovered["seen"]["intake"]["concerns"], [])
+        self.assertEqual(self.receipt_count(), 1)
 
     def test_decline_and_stale_approval(self):
         self.run_case()
