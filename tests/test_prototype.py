@@ -60,7 +60,9 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(self.receipt_count(), 1)
         with_service = Sandbox(self.tmp.name)
         self.addCleanup(with_service.close)
-        state = advance(Store(self.tmp.name), self.code, with_service)
+        # A completed submission stays accepted even if the fixture changes before retry.
+        with patch.dict("nelamitra.sandbox.REGISTER", {}, clear=True):
+            state = advance(Store(self.tmp.name), self.code, with_service)
         self.assertEqual(state["phase"], "complete")
         self.assertEqual(state["seen"]["status"], "sandbox_received")
         self.assertEqual(self.receipt_count(), 1)

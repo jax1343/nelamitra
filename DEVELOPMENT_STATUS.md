@@ -8,7 +8,18 @@ On Windows with Python 3.11.9 the original nine tests passed at `a4a9921`. After
 
 The agent compares RTC and death-certificate entries separately from the family answer. Missing evidence, a possible transcription error, confirmed document differences, a reported will and a dispute have separate findings. A saved case with the old ambiguous finding is checked on read before an approval or handoff. Regression tests cover source values in the printable handoff, persistent human review after edits, and reopening an already receipted case. The existing lost-response test counts simulator receipts after restart.
 
-The backend branch is `codex/demo-agent`. The combined build, browser walkthrough and presentation assets await Account A's `codex/demo-ui` branch. Docker was unavailable on this machine. No public staging target was supplied. No provider credentials were configured for live evaluation. Lyzr coverage uses mocks, and local story extraction runs offline. Android speech accuracy, café usability, evidence requirements for a specific Karnataka case and corresponding Kannada terminology still need field or research-team validation.
+The backend branch is `codex/demo-agent`. The team deferred frontend integration. Account A's existing dashboard indexes its local labels by finding code and lacks `reported_owner_name`. A family-only mismatch therefore needs the new UI label before the browser walkthrough. The backend workflow and exported handoff already handle it. The combined build, screenshots and four-scenario browser walkthrough remain pending.
+
+### Final backend checks on December 7
+
+In a new Python 3.11 virtual environment, `python -m pip install -r requirements.txt` succeeded and `python -m pip check` found no broken requirements. All **16 tests passed** with `python -m unittest discover -s tests -v`. Two regressions reproduced before their fixes:
+
+- A lost response followed by removal of the parcel from the simulator register returned a rejection on retry despite an existing receipt. The simulator now checks its durable receipt first. After restart the case completed with exactly one receipt.
+- A truncated WAV file could reach the transcription adapter. It now verifies available PCM data before transmission. Tests exercise consent, invalid audio, a mocked Kannada transcript and a timeout returning the typing fallback.
+
+Both `python demo_cli.py samples/case_male_clean.json --approve-simulation` and `python demo_cli.py samples/case_kannada.json --approve-simulation` reached `complete` with a local receipt in separate temporary stores. Streamlit launched on loopback with `python -m streamlit run app.py --server.address=127.0.0.1 --server.headless=true`; the root page and `/_stcore/health` returned HTTP 200. The screen test drove the existing sample, lock, resume and approval path.
+
+Docker was unavailable on this machine. No public staging target was supplied. No provider credentials were configured for live evaluation. Lyzr and Sarvam were exercised with mocks, and local story extraction ran offline. Android speech accuracy, café usability, evidence requirements for a specific Karnataka case and corresponding Kannada terminology still need field or research-team validation.
 
 ### Architecture research
 

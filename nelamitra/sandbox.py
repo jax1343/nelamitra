@@ -59,6 +59,9 @@ class Sandbox:
                             operation = data.get("operation")
                             if not isinstance(operation, str) or not re.fullmatch("[a-f0-9]{32}", operation):
                                 return self.reply(400)
+                            existing = db.execute("SELECT receipt FROM receipts WHERE operation=?", (operation,)).fetchone()
+                            if existing:
+                                return self.reply(200, receipt=existing[0])
                             if "parcel" in data and data["parcel"] not in REGISTER:
                                 return self.reply(200, decision="unknown_parcel")
                             receipt = "SIM-" + hashlib.sha256(operation.encode()).hexdigest()[:24]

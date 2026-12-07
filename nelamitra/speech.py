@@ -13,10 +13,15 @@ def transcribe(data, language, *, consent=False, limit=180):
     if not consent or not key or language not in ("kn-IN", "en-IN"):
         raise InputError("Speech needs consent, a configured key and a supported language.")
     try:
-        if len(data) > 2000000:
+        if not isinstance(data, (bytes, bytearray)) or len(data) > 2000000:
             raise ValueError()
         with wave.open(io.BytesIO(data), "rb") as wav:
-            if not 0 < wav.getnframes() / wav.getframerate() <= 30:
+            frames = wav.getnframes()
+            if not 0 < frames <= 30 * wav.getframerate():
+                raise ValueError()
+            frame_bytes = wav.getnchannels() * wav.getsampwidth()
+            expected_bytes = frames * frame_bytes
+            if expected_bytes > len(data) or len(wav.readframes(frames)) != expected_bytes:
                 raise ValueError()
     except (ValueError, wave.Error, EOFError) as exc:
         raise InputError("Record a WAV clip of up to 30 seconds.") from exc
