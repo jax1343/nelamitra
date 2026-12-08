@@ -1,0 +1,14 @@
+[
+  ["English audit", "We lost my father Demo Ravi last year. Our plot in Demo Village is DEMO-45. My brother objects to changing the record.", {"owner":"Demo Ravi","village":"Demo Village","survey":"DEMO-45"}, ["dispute"]],
+  ["Kannada audit", "ನಮ್ಮ ತಂದೆ ಡೆಮೊ ರವಿ ಕಳೆದ ವರ್ಷ ತೀರಿಕೊಂಡರು. ನಮ್ಮ ಮಾದರಿ ಗ್ರಾಮದ ಜಮೀನಿನ ಸರ್ವೆ ನಂಬರ್ DEMO-46. ನನ್ನ ಅಣ್ಣನಿಗೆ ಆಕ್ಷೇಪಣೆ ಇದೆ.", {"owner":"ಡೆಮೊ ರವಿ","village":"ಮಾದರಿ ಗ್ರಾಮ","survey":"DEMO-46"}, ["dispute"]],
+  ["Mother", "Our mother Leela died. The survey number is 72/4.", {"owner":"Leela","survey":"72/4"}, []],
+  ["Kannada number", "ನನ್ನ ತಾಯಿ ಕಮಲ ನಿಧನರಾದರು. ಸರ್ವೆ ನಂಬರ್ ೪೫/೨.", {"owner":"ಕಮಲ","survey":"೪೫/೨"}, []],
+  ["Mixed", "My father Kiran passed away. ಸರ್ವೆ ಸಂಖ್ಯೆ: 17/3. ಯಾವುದೇ ಉಯಿಲು ಇಲ್ಲ.", {"owner":"Kiran","survey":"17/3"}, ["has_will"]],
+  ["Multiple parcels", "Our plot might be DEMO-45 or DEMO-46. I do not know which one.", {}, []],
+  ["Two relatives", "My father Anand died. My mother Meera died. There is a will.", {}, ["has_will"]],
+  ["Negative objection", "Nobody objects to this change. My father Mahesh died.", {"owner":"Mahesh"}, ["dispute"]],
+  ["Unspecified owner", "My father passed away last year. His name on the RTC is unclear.", {}, []],
+  ["Unrelated number", "We visited the office 3 times. Our grandmother still has the papers.", {}, []],
+  ["Alternate order", "The field in Hosa Village is DEMO-81. We lost our mother Suma in 2024.", {"owner":"Suma","village":"Hosa Village","survey":"DEMO-81"}, []],
+  ["No time marker", "ನಮ್ಮ ತಾಯಿ ಆಶಾ ತೀರಿಕೊಂಡರು. ನನ್ನ ಸಹೋದರನಿಗೆ ಆಕ್ಷೇಪಣೆ ಇದೆ.", {"owner":"ಆಶಾ"}, ["dispute"]]
+]

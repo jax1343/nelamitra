@@ -9,13 +9,14 @@ from streamlit.components.v1 import declare_component
 
 from nelamitra.cases import InputError, clean, parse_file
 from nelamitra.family import person_form
-from nelamitra.guidance import CONCERNS, next_question
+from nelamitra.guidance import CONCERNS, METHODS, next_question, source_notes
+from nelamitra.intake import evidence_to_check
 from nelamitra.packet import packet
 from nelamitra.presentation import case_sources, home_header, masthead, sample_case, source_list
 from nelamitra.sandbox import Sandbox
 from nelamitra.speech import transcribe
 from nelamitra.store import AccessError, Conflict, Store
-from nelamitra.story import suggestions
+from nelamitra.story import review_mentions, suggestions
 from nelamitra.workflow import advance, approve, confirm_document_difference, decline, new_state, revise
 
 
@@ -129,11 +130,20 @@ def interview(store):
     else:
         story_input(labels)
     values = {}
+    docs = raw.get("documents", {}).copy()
+    methods = {}
     with st.container(key="evidenceForm"):
         st.subheader(t("Whose name is on each record?", "ಪ್ರತಿ ದಾಖಲೆಯಲ್ಲಿ ಯಾರ ಹೆಸರಿದೆ?"))
         values["owner"] = st.text_input(labels["owner"], key="input_owner", max_chars=180)
         for column, field in zip(st.columns(2), ("rtc", "dc")):
             values[field] = column.text_input(labels[field], key="input_" + field, max_chars=180)
+            doc = "rtc" if field == "rtc" else "death_certificate"
+            methods[doc] = column.selectbox(t("Source of this name", "ಈ ಹೆಸರಿನ ಮೂಲ") + " · " + labels[field],
+                list(METHODS), index=list(METHODS).index(raw.get("document_sources", {}).get(doc, "unknown")),
+                format_func=lambda key: t(*METHODS[key]), key="input_source_" + doc)
+            held_label = t("I have the RTC", "ನನ್ನ ಬಳಿ ಪಹಣಿ ಇದೆ") if field == "rtc" else t(
+                "I have the death certificate", "ನನ್ನ ಬಳಿ ಮರಣ ಪ್ರಮಾಣಪತ್ರ ಇದೆ")
+            docs[doc] = column.checkbox(held_label, value=docs.get(doc, False), key="input_doc_" + doc)
         st.subheader(t("Which land is this about?", "ಇದು ಯಾವ ಜಮೀನಿನ ಬಗ್ಗೆ?"))
         for column, field in zip(st.columns(2), ("village", "survey")):
             values[field] = column.text_input(labels[field], key="input_" + field, max_chars=180)
@@ -144,15 +154,14 @@ def interview(store):
             extra_land[k] = st.text_input(label, land.get(k, ""), key="input_" + k, max_chars=180)
     yn = {None: t("Choose", "ಆಯ್ಕೆ ಮಾಡಿ"), False: t("No", "ಇಲ್ಲ"), True: t("Yes", "ಹೌದು")}
     answers = {}
+    mentions = review_mentions(s.get("input_story", ""))
     for key, label in [("has_will", t("Is there a will?", "ಉಯಿಲು ಇದೆಯೇ?")),
                        ("dispute", t("Does anyone dispute this case?", "ಈ ಪ್ರಕರಣದ ಬಗ್ಗೆ ಆಕ್ಷೇಪಣೆ ಇದೆಯೇ?"))]:
+        for excerpt in mentions.get(key, []):
+            st.text(t("From your account · ", "ನಿಮ್ಮ ವಿವರಣೆಯಿಂದ · ") + excerpt)
         answers[key] = st.selectbox(label, list(yn), index=list(yn).index(raw.get(key)),
                                     format_func=yn.get, key="input_" + key)
     with st.expander(t("Family and document inventory", "ಕುಟುಂಬ ಮತ್ತು ದಾಖಲೆಗಳ ವಿವರ")):
-        docs = raw.get("documents", {}).copy()
-        for key, label in [("rtc", t("I have the RTC", "ನನ್ನ ಬಳಿ ಪಹಣಿ ಇದೆ")),
-                           ("death_certificate", t("I have the death certificate", "ನನ್ನ ಬಳಿ ಮರಣ ಪ್ರಮಾಣಪತ್ರ ಇದೆ"))]:
-            docs[key] = st.checkbox(label, value=docs.get(key, False), key="input_doc_" + key)
         if raw.get("children") or raw.get("spouses"):
             st.json({"children": raw.get("children", []), "spouses": raw.get("spouses", [])})
         children = list(raw.get("children", []))
@@ -177,7 +186,7 @@ def interview(store):
     if st.button(t("Save and continue", "ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಸಿ"), type="primary", disabled=not consent or ("code" not in s and len(phrase.strip()) < 10)):
         case = dict(raw, deceased_name=values["owner"], land=land | extra_land | dict(village=values["village"],
                     survey_number=values["survey"]), names_on_documents={"rtc": values["rtc"],
-                    "death_certificate": values["dc"]}, children=children, documents=docs)
+                    "death_certificate": values["dc"]}, children=children, documents=docs, document_sources=methods)
         for k, v in answers.items():
             if v is not None:
                 case[k] = v
@@ -209,6 +218,8 @@ PHASE = {
     "complete": ("The local sandbox acknowledged the rehearsal.", "ಸ್ಥಳೀಯ ಸ್ಯಾಂಡ್‌ಬಾಕ್ಸ್ ಡೆಮೊ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಿದೆ.")
 }
 MISSING = {"owner": ("Owner name", "ಮಾಲೀಕರ ಹೆಸರು"), "village": ("Village", "ಗ್ರಾಮ"),
+           "source_rtc": ("RTC available for comparison and name source", "ಹೋಲಿಕೆಗೆ ಪಹಣಿ ಮತ್ತು ಹೆಸರಿನ ಮೂಲ"),
+           "source_death_certificate": ("Death certificate available for comparison and name source", "ಹೋಲಿಕೆಗೆ ಮರಣ ಪ್ರಮಾಣಪತ್ರ ಮತ್ತು ಹೆಸರಿನ ಮೂಲ"),
            "rtc": ("Name on RTC", "ಪಹಣಿಯಲ್ಲಿರುವ ಹೆಸರು"), "dc": ("Name on death certificate", "ಮರಣ ಪ್ರಮಾಣಪತ್ರದಲ್ಲಿರುವ ಹೆಸರು"),
            "survey": ("Survey number", "ಸರ್ವೆ ಸಂಖ್ಯೆ"), "has_will": ("Will", "ಉಯಿಲು"),
            "dispute": ("Family dispute", "ಕುಟುಂಬದ ಆಕ್ಷೇಪಣೆ")}
@@ -266,6 +277,8 @@ def review_case(store, sandbox, version, state):
         st.write("• " + t(*CONCERNS[reason]))
     st.subheader(t("Compare the sources", "ಮಾಹಿತಿಯ ಮೂಲಗಳನ್ನು ಹೋಲಿಸಿ"))
     case_sources(state, t)
+    for note in source_notes(state["case"]):
+        st.caption(t(*note))
     if family_correction:
         owner = state["case"]["deceased_name"]
         corrected = st.text_input(t("Correct the family’s name for the owner", "ಕುಟುಂಬ ತಿಳಿಸಿದ ಮಾಲೀಕರ ಹೆಸರನ್ನು ತಿದ್ದಿ"),
@@ -276,7 +289,7 @@ def review_case(store, sandbox, version, state):
                      disabled=not corrected.strip() or corrected.strip() == owner, key=f"fix_name_{version}"):
             revise(store, s.code, version, state["case"] | {"deceased_name": corrected.strip()})
             st.rerun()
-    if state["phase"] == "needs_review" and "document_names" in seen["intake"]["concerns"]:
+    if state["phase"] == "needs_review" and "document_names" in intake["concerns"] and not evidence_to_check(state["case"]):
         if st.button(t("I checked the originals. Save this difference for review.",
                        "ಮೂಲ ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿದ್ದೇನೆ. ವ್ಯತ್ಯಾಸವನ್ನು ಪರಿಶೀಲನೆಗೆ ಉಳಿಸಿ."), key=f"difference_{version}", type="primary"):
             confirm_document_difference(store, s.code, version)
@@ -301,7 +314,8 @@ def review_case(store, sandbox, version, state):
             advance(store, s.code, sandbox)
         st.rerun()
     can_edit = not state["approved"] or state["phase"] == "sandbox_rejected"
-    primary_edit = state["phase"] in {"needs_input", "declined", "sandbox_rejected"}
+    primary_edit = state["phase"] in {"needs_input", "declined", "sandbox_rejected"} or (
+        state["phase"] == "needs_review" and bool(evidence_to_check(state["case"])))
     assisted_review = state["phase"] in {"operator_review", "unknown_record", "record_mismatch"} or (
         state["phase"] == "needs_review" and not family_correction and "document_names" not in intake.get("concerns", []))
     if can_edit and st.button(t("Correct intake", "ವಿವರ ತಿದ್ದುಪಡಿ ಮಾಡಿ"), type="primary" if primary_edit and not family_correction else "secondary"):
@@ -313,11 +327,17 @@ def review_case(store, sandbox, version, state):
                        "ನಾಗರಿಕರೊಂದಿಗೆ ವಿವರ ಪರಿಶೀಲಿಸಿ, ಮುಂದಿನ ಪ್ರಶ್ನೆಯನ್ನು ದಾಖಲಿಸಿ ಮತ್ತು ಅವರಿಗೆ ಸಂಕೇತ ನೀಡಿ."))
             note = st.text_input(t("Next question for the reviewer", "ಪರಿಶೀಲಕರಿಗೆ ಮುಂದಿನ ಪ್ರಶ್ನೆ"),
                                  value=state.get("handoff", ""), max_chars=180, key=f"note_{version}")
+            contact = st.text_input(t("Who will review this? (if agreed)", "ಯಾರು ಪರಿಶೀಲಿಸುತ್ತಾರೆ? (ಒಪ್ಪಿದ್ದರೆ)"),
+                                    value=state.get("handoff_contact", ""), max_chars=180, key=f"contact_{version}")
+            action = st.text_input(t("Agreed next step or item to bring", "ಒಪ್ಪಿದ ಮುಂದಿನ ಹಂತ ಅಥವಾ ತರಬೇಕಾದ ದಾಖಲೆ"),
+                                   value=state.get("handoff_action", ""), max_chars=180, key=f"action_{version}")
             if s.pop("handoff_saved", False):
                 st.success(t("Handoff note saved.", "ಹಸ್ತಾಂತರ ಟಿಪ್ಪಣಿ ಉಳಿಸಲಾಗಿದೆ."))
             if st.button(t("Save handoff", "ಹಸ್ತಾಂತರ ಉಳಿಸಿ"), key=f"handoff_{version}",
                          type="primary" if assisted_review else "secondary"):
                 state["handoff"] = clean(note)
+                state["handoff_contact"] = clean(contact)
+                state["handoff_action"] = clean(action)
                 state["history"] = (state["history"] + ["handoff_updated"])[-60:]
                 store.save(s.code, version, state)
                 s.handoff_saved = True

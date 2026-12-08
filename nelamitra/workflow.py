@@ -4,7 +4,7 @@ import hmac
 import secrets
 
 from .cases import InputError, comparable, normalize
-from .intake import inspect_case, intake_pause
+from .intake import evidence_to_check, inspect_case, intake_pause
 from .sandbox import ToolUnavailable
 from .store import Conflict
 
@@ -41,6 +41,10 @@ def revise(store, code, version, raw):
     state["history"] = old["history"].copy()
     if "handoff" in old:
         state["handoff"] = old["handoff"]
+    if "handoff_contact" in old:
+        state["handoff_contact"] = old["handoff_contact"]
+    if "handoff_action" in old:
+        state["handoff_action"] = old["handoff_action"]
     event(state, "intake_revised")
     store.save(code, version, state)
 
@@ -51,6 +55,8 @@ def next_action(state):
         return "complete" if seen.get("status") == "sandbox_received" else "check_receipt"
     if "intake" not in seen:
         return "inspect_intake"
+    if state.get("check_prior_submission"):
+        return "find_prior_receipt"
     pause = intake_pause(seen["intake"], state.get("confirmed_document_difference"))
     if pause:
         return pause
@@ -103,6 +109,16 @@ def advance(store, code, sandbox):
                     raise ToolUnavailable()
                 else:
                     seen["receipt"] = receipt
+            elif action == "find_prior_receipt":
+                reply = sandbox.call("/mutation/status", operation=state["operation"])
+                if reply.get("status") == "unknown":
+                    state["approved"] = False
+                elif reply.get("status") == "sandbox_received" and isinstance(reply.get("receipt"), str) and reply["receipt"].startswith("SIM-"):
+                    seen["receipt"] = reply["receipt"]
+                    seen["status"] = reply["status"]
+                else:
+                    raise ToolUnavailable()
+                del state["check_prior_submission"]
             elif action == "check_receipt":
                 status = sandbox.call("/mutation/status", receipt=seen["receipt"]).get("status")
                 if status != "sandbox_received":
@@ -154,9 +170,11 @@ def decline(store, code, version):
 
 def confirm_document_difference(store, code, version):
     current, state = store.read(code)
-    if current != version or state["phase"] != "needs_review" or "document_names" not in state["seen"]["intake"]["concerns"]:
+    if (current != version or state["phase"] != "needs_review" or
+            "document_names" not in state["seen"]["intake"]["concerns"] or evidence_to_check(state["case"])):
         raise Conflict("Review the current document differences first.")
     state["confirmed_document_difference"] = True
+    state["case"]["document_sources"] = {"rtc": "original", "death_certificate": "original"}
     state["phase"] = "operator_review"
     event(state, "family_confirmed_document_difference")
     store.save(code, version, state)

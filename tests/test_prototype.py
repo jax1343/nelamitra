@@ -13,7 +13,7 @@ from nelamitra.guidance import CONCERNS, evidence, next_question
 from nelamitra.packet import packet
 from nelamitra.sandbox import Sandbox, ToolUnavailable
 from nelamitra.store import AccessError, Conflict, Store
-from nelamitra.story import suggestions
+from nelamitra.story import review_mentions, suggestions
 from nelamitra.workflow import advance, approve, confirm_document_difference, decline, new_state, revise
 
 
@@ -58,6 +58,9 @@ class WorkflowTest(unittest.TestCase):
         with patch.object(self.service, "call", side_effect=lose_response):
             self.assertEqual(self.run_case()["phase"], "retry")
         self.assertEqual(self.receipt_count(), 1)
+        version, saved = self.store.read(self.code)
+        saved["case"].pop("document_sources")
+        self.store.save(self.code, version, saved)
         with_service = Sandbox(self.tmp.name)
         self.addCleanup(with_service.close)
         # A completed submission stays accepted even if the fixture changes before retry.
@@ -66,6 +69,23 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(state["phase"], "complete")
         self.assertEqual(state["seen"]["status"], "sandbox_received")
         self.assertEqual(self.receipt_count(), 1)
+
+    def test_legacy_retry_without_receipt_cannot_start_new_submission(self):
+        self.run_case()
+        approve(self.store, self.code, self.version(), PHRASE)
+        with patch.object(self.service, "call", side_effect=ToolUnavailable()):
+            self.assertEqual(self.run_case()["phase"], "retry")
+        version, saved = self.store.read(self.code)
+        saved["case"].pop("document_sources")
+        self.store.save(self.code, version, saved)
+        with patch.object(self.service, "call", side_effect=ToolUnavailable()):
+            self.assertEqual(self.run_case()["phase"], "retry")
+        with patch.object(self.service, "call", wraps=self.service.call) as calls:
+            final = self.run_case()
+            calls.assert_called_once_with("/mutation/status", operation=saved["operation"])
+        self.assertEqual(final["phase"], "needs_input")
+        self.assertFalse(final["approved"])
+        self.assertEqual(self.receipt_count(), 0)
 
     def test_dispute_precedes_missing_fields_and_document_discrepancy_stops(self):
         for modifications in ({"dispute": True, "land": {}}, {"has_will": True},
@@ -201,8 +221,49 @@ class WorkflowTest(unittest.TestCase):
         with self.assertRaises(AccessError):
             self.store.read(self.code)
 
+    def test_source_inventory_and_memory_block_even_with_matching_names(self):
+        for patch_case in ({"documents": {"rtc": False, "death_certificate": False}},
+                           {"document_sources": {"rtc": "memory", "death_certificate": "copy"}},
+                           {"document_sources": {}}):
+            revise(self.store, self.code, self.version(), self.case | patch_case)
+            state = self.run_case()
+            self.assertEqual(state["phase"], "needs_input")
+            self.assertIn("source_rtc", state["seen"]["intake"]["missing"])
+            with self.assertRaises(Conflict):
+                approve(self.store, self.code, self.version(), PHRASE)
+            self.assertNotIn("packet", state["seen"])
+        self.assertEqual(self.receipt_count(), 0)
+        self.assertIn("Source not stated", packet(state))
+        revise(self.store, self.code, self.version(), self.case)
+        self.assertEqual(self.run_case()["phase"], "awaiting_approval")
+
+    def test_legacy_pending_approval_rechecks_document_basis(self):
+        state = self.run_case()
+        del state["case"]["document_sources"]
+        self.store.save(self.code, self.version(), state)
+        version, reopened = self.store.read(self.code)
+        self.assertEqual(reopened["phase"], "needs_input")
+        with self.assertRaises(Conflict):
+            approve(self.store, self.code, version, PHRASE)
+
+    def test_memory_cannot_confirm_conflicting_originals(self):
+        case = self.case | {"names_on_documents": {"rtc":"Demo Ravi", "death_certificate":"Demo R."},
+                            "document_sources": {"rtc":"memory", "death_certificate":"copy"}}
+        revise(self.store, self.code, self.version(), case)
+        self.run_case()
+        with self.assertRaises(Conflict):
+            confirm_document_difference(self.store, self.code, self.version())
+        self.assertEqual(self.receipt_count(), 0)
+
 
 class StoryTest(unittest.TestCase):
+    def test_synthetic_regressions_and_verbatim_review_prompts(self):
+        for label, story, fields, topics in json.loads((ROOT / "tests/story_cases.json").read_text(encoding="utf8")):
+            with self.subTest(label=label):
+                self.assertEqual(suggestions(story), fields)
+                mentions = review_mentions(story)
+                self.assertEqual(set(mentions), set(topics))
+                self.assertTrue(all(s in story for sentences in mentions.values() for s in sentences))
     def test_two_languages_and_ambiguous_name(self):
         self.assertEqual(suggestions("Owner: Demo Ravi, village: Demo Village, survey number: DEMO-45."),
                          {"owner": "Demo Ravi", "village": "Demo Village", "survey": "DEMO-45"})

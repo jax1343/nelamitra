@@ -11,6 +11,14 @@ Use a fictional case. The demo works with the local simulator and without provid
 
 For a shorter happy-path demo, **Matching names** goes directly to approval after intake. Use a keyboard when browser speech is unavailable. Spoken playback is optional.
 
+To challenge the demo, open **Matching names**, leave the two names unchanged, mark their source as **Recalled by the family** and clear the two document checkboxes. Save the draft. The family can download a summary showing the source of each name. The agent pauses for evidence. In the café handoff, enter a reviewer and a specific next step agreed with the fictional family and check both in the download.
+
+## Field check before judging
+
+Ask a Kannada speaker to describe an invented family case in their own words on an Android phone. Let them use the microphone, review the text, correct a name, save the draft and explain the next step unaided. Record the phone/browser, elapsed time, corrections, and where they needed help. Repeat once with microphone permission denied. Count transcription errors separately from incorrect or missed suggestions.
+
+Give only the exported fictional summary to a café operator. Ask which spellings came from a document, what remains unknown, who agreed to act, and whether anything was filed. Record their answers before explaining the intended workflow. Report observed times, costs and misunderstandings with the number of participants.
+
 ## Browser evidence
 
 These images come from the running Streamlit app. The desktop view is 1280 × 900. The simulated phone viewport is 390 × 844.

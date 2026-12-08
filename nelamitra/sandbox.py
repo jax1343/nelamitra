@@ -69,6 +69,11 @@ class Sandbox:
                             db.commit()  # Durable before acknowledging.
                             return self.reply(200, receipt=receipt)
                         if self.path == "/mutation/status":
+                            if "operation" in data:
+                                row = db.execute("SELECT receipt FROM receipts WHERE operation=?", (data["operation"],)).fetchone()
+                                if row:
+                                    return self.reply(200, status="sandbox_received", receipt=row[0])
+                                return self.reply(200, status="unknown")
                             row = db.execute("SELECT 1 FROM receipts WHERE receipt=?", (data.get("receipt"),)).fetchone()
                             return self.reply(200, status="sandbox_received" if row else "unknown")
                     self.reply(404)

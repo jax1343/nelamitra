@@ -7,6 +7,20 @@ from streamlit.testing.v1 import AppTest
 
 
 class ScreenTest(unittest.TestCase):
+    def test_story_suggestions_require_review_and_leave_dispute_open(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"NELAMITRA_DATA_DIR": directory}):
+            app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20).run()
+            app.selectbox(key="language").set_value("English").run()
+            next(b for b in app.button if b.label == "Start a case").click().run()
+            app.text_area(key="input_story").input("We lost our father Ravi last year. My sister objects.").run()
+            next(b for b in app.button if b.label == "Suggest fields").click().run()
+            self.assertEqual(app.text_input(key="input_owner").value, "")
+            next(b for b in app.button if b.label == "Copy these suggestions into the interview").click().run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.text_input(key="input_owner").value, "Ravi")
+            self.assertTrue(any("My sister objects." in item.value for item in app.text))
+            self.assertIsNone(app.selectbox(key="input_dispute").value)
+
     def test_kannada_spoken_sample_requires_draft_correction(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"NELAMITRA_DATA_DIR": directory}):
             app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20).run()

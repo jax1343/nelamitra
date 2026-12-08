@@ -26,7 +26,11 @@ The [judging walkthrough](docs/WALKTHROUGH.md) has desktop and mobile screenshot
 
 The register contains two fictional parcels, DEMO-45 and DEMO-46. An absent survey number produces a handoff. Sandbox submission carries an operation ID and synthetic parcel reference. The receipt is stable across retries, including a lost response. There is no live government connection.
 
+For each document name, record whether the family has the document and how they obtained the spelling. A name recalled from memory can be saved and printed. Rehearsal requires the family to report holding each document and reading its name from a copy or original. This is a demo safeguard. The app cannot authenticate documents. A handoff can record who agreed to review the case and what the family will do next.
+
 ## Speech and optional Lyzr
+
+The local interview can highlight the family's own words about a will or dispute. The citizen chooses the answer. To see where local extraction succeeds and misses details, run `python tools/evaluate_stories.py`. The two sets of fictional transcripts evaluate text extraction only.
 
 Browser dictation and text-to-speech depend on browser, device, language and permission. Microphone access normally requires localhost or HTTPS. Browser dictation can send audio to the browser's speech service. Typing works throughout. When `SARVAM_API_KEY` is configured, a consent-gated 30-second recording can also be transcribed through Sarvam.
 

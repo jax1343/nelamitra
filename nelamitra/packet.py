@@ -2,7 +2,7 @@
 from html import escape
 import json
 
-from .guidance import CONCERNS, evidence, next_question
+from .guidance import CONCERNS, evidence, next_question, source_notes
 
 
 def packet(state):
@@ -17,7 +17,11 @@ def packet(state):
     sources = "".join(f"<li>{escape(en)} / {escape(kn)} — {escape(value)}</li>"
                       for (en, kn), value in evidence(state))
     question = " / ".join(next_question(state))
+    basis = "".join(f"<li>{escape(en)} / {escape(kn)}</li>" for en, kn in source_notes(case))
     note = escape(state.get("handoff", "—"))
+    unassigned = "To be agreed with the family / ಕುಟುಂಬದೊಂದಿಗೆ ನಿರ್ಧರಿಸಬೇಕು"
+    contact = escape(state.get("handoff_contact") or unassigned)
+    action = escape(state.get("handoff_action") or unassigned)
     concerns = [CONCERNS[key] for key in state["seen"].get("intake", {}).get("concerns", []) if key in CONCERNS]
     findings = "".join(f"<li>{escape(en)} / {escape(kn)}</li>" for en, kn in concerns)
     review = f"<h2>For review / ಪರಿಶೀಲನೆಗೆ</h2><ul>{findings}</ul>" if findings else ""
@@ -36,7 +40,9 @@ Family details are self-reported. Legal review is pending. No government filing.
 <span lang="kn">ಇದು ಖಾಸಗಿ ಕರಡು. ಸ್ಥಳೀಯ ಡೆಮೊ ಮಾತ್ರ. ಸರ್ಕಾರಿ ಅರ್ಜಿ ಸಲ್ಲಿಸಿಲ್ಲ.</span></p>
 <aside><h2>Next step / <span lang="kn">ಮುಂದಿನ ಹಂತ</span></h2><p>{escape(question)}</p></aside>
 <p>Operator note / ನಿರ್ವಾಹಕರ ಟಿಪ್ಪಣಿ — {note}</p>
-{review}<h2>Sources / <span lang="kn">ಮಾಹಿತಿಯ ಮೂಲಗಳು</span></h2><ul>{sources}</ul>
+<p>Reviewer named by the family or operator / ಪರಿಶೀಲಿಸುವವರು — {contact}</p>
+<p>Agreed next step or item to bring / ಮುಂದಿನ ಹಂತ ಅಥವಾ ತರಬೇಕಾದ ದಾಖಲೆ — {action}</p>
+{review}<h2>Sources / <span lang="kn">ಮಾಹಿತಿಯ ಮೂಲಗಳು</span></h2><ul>{sources}</ul><ul>{basis}</ul>
 <p>Simulation receipt / ಡೆಮೊ ಸ್ವೀಕೃತಿ — {receipt}</p>
 <details><summary>Full intake / ಸಂಪೂರ್ಣ ವಿವರ</summary><p>Workflow: {phase}</p>
 <table>{''.join(rows)}</table></details></html>"""

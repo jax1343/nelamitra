@@ -9,6 +9,10 @@ LABEL = {
     "survey": ("Survey number", "ಸರ್ವೆ ಸಂಖ್ಯೆ"),
 }
 QUESTIONS = {
+    "source_rtc": ("Can the family check the RTC entry against a copy or original? Otherwise keep the draft for assisted review.",
+                   "ಪಹಣಿಯ ಹೆಸರು ಪ್ರತಿ ಅಥವಾ ಮೂಲ ದಾಖಲೆಯೊಂದಿಗೆ ಪರಿಶೀಲಿಸಬಹುದೇ? ಸಾಧ್ಯವಾಗದಿದ್ದರೆ ಕರಡನ್ನು ಸಹಾಯಕ್ಕಾಗಿ ಉಳಿಸಿ."),
+    "source_death_certificate": ("Can the family check the death-certificate entry against a copy or original? Otherwise keep the draft for assisted review.",
+                                 "ಮರಣ ಪ್ರಮಾಣಪತ್ರದ ಹೆಸರು ಪ್ರತಿ ಅಥವಾ ಮೂಲ ದಾಖಲೆಯೊಂದಿಗೆ ಪರಿಶೀಲಿಸಬಹುದೇ? ಸಾಧ್ಯವಾಗದಿದ್ದರೆ ಕರಡನ್ನು ಸಹಾಯಕ್ಕಾಗಿ ಉಳಿಸಿ."),
     "rtc": ("What name is printed on the RTC? Leave it open if the family cannot check.",
             "ಪಹಣಿಯಲ್ಲಿರುವ ಹೆಸರು ಏನು? ಪರಿಶೀಲಿಸಲಾಗದಿದ್ದರೆ ಖಾಲಿ ಬಿಡಿ."),
     "dc": ("What name is on the death certificate for comparison?",
@@ -30,6 +34,24 @@ CONCERNS = {
     "document_names": ("RTC and death-certificate entries differ", "ಪಹಣಿ ಮತ್ತು ಮರಣ ಪ್ರಮಾಣಪತ್ರದ ನಮೂದುಗಳು ಭಿನ್ನವಾಗಿವೆ"),
     "reported_owner_name": ("Check the family's draft answer", "ಕುಟುಂಬ ತಿಳಿಸಿದ ಕರಡು ಹೆಸರನ್ನು ಪರಿಶೀಲಿಸಿ"),
 }
+
+METHODS = {
+    "unknown": ("Source not stated", "ಮೂಲ ತಿಳಿಸಿಲ್ಲ"),
+    "memory": ("Recalled by the family", "ಕುಟುಂಬದ ನೆನಪಿನ ಪ್ರಕಾರ"),
+    "copy": ("Read from a copy", "ಪ್ರತಿಯಿಂದ ಓದಲಾಗಿದೆ"),
+    "original": ("Family checked the original", "ಕುಟುಂಬವು ಮೂಲ ದಾಖಲೆಯನ್ನು ಪರಿಶೀಲಿಸಿದೆ"),
+}
+
+
+def source_notes(case):
+    for field in ("rtc", "death_certificate"):
+        if case["names_on_documents"].get(field):
+            method = METHODS[case.get("document_sources", {}).get(field, "unknown")]
+            held = case.get("documents", {}).get(field)
+            possession = {True: ("Reported available", "ಲಭ್ಯವಿದೆ ಎಂದು ತಿಳಿಸಿದ್ದಾರೆ"),
+                          False: ("Not marked as held", "ಬಳಿ ಇದೆ ಎಂದು ಗುರುತಿಸಿಲ್ಲ"),
+                          None: ("Availability unconfirmed", "ಲಭ್ಯತೆ ದೃಢಪಟ್ಟಿಲ್ಲ")}[held]
+            yield tuple(f"{label} — {source}; {inventory}" for label, source, inventory in zip(LABEL[field], method, possession))
 
 
 def evidence(state):

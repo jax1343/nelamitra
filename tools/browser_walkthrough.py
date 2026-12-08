@@ -44,7 +44,7 @@ def run(url, channel, screenshots, layouts):
     with sync_playwright() as driver:
         browser = driver.chromium.launch(channel=channel)
         try:
-            for scenario in ("Matching names", "Misheard family name", "Conflicting documents"):
+            for scenario in ("Matching names", "Misheard family name", "Conflicting documents", "Unheld documents"):
                 phone = scenario == "Misheard family name"
                 context = browser.new_context(viewport={"width": 390 if phone else 1280, "height": 844 if phone else 900})
                 page = context.new_page()
@@ -108,17 +108,29 @@ def run(url, channel, screenshots, layouts):
                         expect(page.get_by_role("heading", name="Tell us about the land")).to_be_visible()
                         button("Lock and clear this screen").click()
                         expect(page.locator(".desk-hero h1")).to_contain_text("Prepare your land")
-                choose("scenario_en", scenario)
+                choose("scenario_en", "Matching names" if scenario == "Unheld documents" else scenario)
                 button("Try the sample family").click()
                 expect(page.get_by_role("heading", name="Tell us about the land")).to_be_visible()
                 if scenario == "Matching names":
                     audit_layout(page, "sample-intake", layouts)
                 page.locator(".st-key-input_enrol input").fill("fictional-browser-phrase")
+                if scenario == "Unheld documents":
+                    for doc in ("rtc", "death_certificate"):
+                        page.locator(f".st-key-input_doc_{doc} label").click()
+                        choose("input_source_" + doc, "Recalled by the family")
                 page.locator(".st-key-input_consent label").click()
                 button("Save and continue").click()
                 expect(page.get_by_role("heading", name="Your case")).to_be_visible()
                 confirmation = button("I checked the originals. Save this difference for review.")
-                if phone:
+                if scenario == "Unheld documents":
+                    expect(page.get_by_role("heading", name="Fill in the missing answers.")).to_be_visible()
+                    expect(button("I approve this sandbox rehearsal")).to_have_count(0)
+                    expect(page.get_by_text("Name on RTC — Recalled by the family; Not marked as held", exact=True)).to_be_visible()
+                    with page.expect_download() as download:
+                        button("Printable private summary").click()
+                    report = Path(download.value.path()).read_text(encoding="utf-8")
+                    assert "Recalled by the family" in report and "Not marked as held" in report
+                elif phone:
                     expect(page.get_by_text("• Check the family's draft answer", exact=True)).to_be_visible()
                     expect(confirmation).to_have_count(0)
                     audit_layout(page, "family-correction", layouts)
@@ -138,6 +150,8 @@ def run(url, channel, screenshots, layouts):
                     confirmation.click()
                     expect(page.get_by_role("heading", name="Document discrepancy saved for the café reviewer.")).to_be_visible()
                     page.get_by_label("Next question for the reviewer").fill("Compare both originals with the family.")
+                    page.get_by_label("Who will review this? (if agreed)").fill("Demo reviewer")
+                    page.get_by_label("Agreed next step or item to bring").fill("Bring the two fictional records.")
                     button("Save handoff").click()
                     expect(page.get_by_text("Handoff note saved.", exact=True)).to_be_visible()
                     expect(page.get_by_label("Next question for the reviewer")).to_have_value("Compare both originals with the family.")
@@ -145,7 +159,8 @@ def run(url, channel, screenshots, layouts):
                     with page.expect_download() as download:
                         button("Printable private summary").click()
                     export = Path(download.value.path()).read_text(encoding="utf-8")
-                    for value in ("Demo Ravi", "Demo R.", "Compare both originals with the family.", "operator_review"):
+                    for value in ("Demo Ravi", "Demo R.", "Compare both originals with the family.", "operator_review",
+                                  "Demo reviewer", "Bring the two fictional records."):
                         assert value in export
                     if layouts:
                         copy = context.new_page()

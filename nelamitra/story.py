@@ -14,7 +14,7 @@ LABELS = {
     "rtc": r"name on (?:the )?rtc|ಪಹಣಿಯಲ್ಲಿರುವ ಹೆಸರು",
     "dc": r"name on (?:the )?death certificate|ಮರಣ ಪ್ರಮಾಣಪತ್ರದಲ್ಲಿರುವ ಹೆಸರು",
     "owner": r"owner(?:'s)?(?: name)?|ಮಾಲೀಕರ ಹೆಸರು",
-    "survey": r"survey(?: (?:number|no))?|ಸರ್ವೆ ಸಂಖ್ಯೆ",
+    "survey": r"survey(?: (?:number|no\.?))?|ಸರ್ವೆ (?:ಸಂಖ್ಯೆ|ನಂಬರ್)",
     "village": r"village(?: name)?|ಗ್ರಾಮದ ಹೆಸರು|ಗ್ರಾಮ",
 }
 MARKER = re.compile(
@@ -22,10 +22,26 @@ MARKER = re.compile(
     + r")(?!\w)\s*(?:(?:is|was)\b\s*|[:=]\s*)?", re.I,
 )
 NARRATIVE_PATTERNS = {
-    "owner": (r"\bmy (?:father|mother)\s+([^,.;!?]{1,60}?)\s+(?:died|passed away)\b",
-              r"ನನ್ನ (?:ತಂದೆ|ತಾಯಿ)\s+([^,.;!?।]{1,60}?)\s+(?:ನಿಧನರಾದರು|ತೀರಿಕೊಂಡರು)"),
-    "survey": (r"(?:survey\s*(?:number|no\.)?|ಸರ್ವೆ ಸಂಖ್ಯೆ)\s*(?:is\s+)?[:#]?\s*((?:DEMO-)?[0-9೦-೯]+(?:[/.-][0-9A-Za-z೦-೯]+)*)\b",),
+    "owner": (r"\b(?:my|our) (?:father|mother)\s+([^,.;!?]{1,60}?)\s+(?:died|passed away)\b",
+              r"\b(?:we|I) lost (?:my|our) (?:father|mother)\s+([^,.;!?]{1,60}?)\s+(?:last year|last month|in \d{4})\b",
+              r"(?:ನನ್ನ|ನಮ್ಮ) (?:ತಂದೆ|ತಾಯಿ)\s+([^,.;!?।]{1,60}?)(?:\s+ಕಳೆದ (?:ವರ್ಷ|ತಿಂಗಳು))?\s+(?:ನಿಧನರಾದರು|ತೀರಿಕೊಂಡರು)"),
+    "survey": (r"(?:survey\s*(?:number|no\.?)?|ಸರ್ವೆ (?:ಸಂಖ್ಯೆ|ನಂಬರ್))\s*(?:is\s+)?[:#]?\s*((?:DEMO-)?[0-9೦-೯]+(?:[/.-][0-9A-Za-z೦-೯]+)*)\b",
+               r"\b(DEMO-[0-9]+)\b"),
+    "village": (r"\b(?:plot|field|land) in ([^.,;!?]{1,50}? village)\b",
+                r"(?:ನಮ್ಮ|ನನ್ನ) ([^.,;!?।]{1,45}? ಗ್ರಾಮ)ದ (?:ಜಮೀನ|ಹೊಲ)"),
 }
+
+REVIEW_TOPICS = {
+    "dispute": re.compile(r"\b(?:objects?|objections?|disput(?:e|es|ed)|contested)\b|ಆಕ್ಷೇಪಣೆ|ವಿವಾದ|ತಕರಾರು", re.I),
+    "has_will": re.compile(r"\b(?:a will|no will|the will|written will|testament)\b|ಉಯಿಲು|ಉಯಿಲನ್ನು|ವಸಿಯತ್ತು", re.I),
+}
+
+
+def review_mentions(story):
+    """Surface the family's own words, including negation; the citizen answers yes/no."""
+    sentences = re.split(r"(?<=[.!?।])\s+|\n+", story)
+    return {key: [part.strip() for part in sentences if pattern.search(part)]
+            for key, pattern in REVIEW_TOPICS.items() if pattern.search(story)}
 
 
 def suggestions(story, *, use_lyzr=False, consent=False):
@@ -66,10 +82,15 @@ def suggestions(story, *, use_lyzr=False, consent=False):
         for key in repeated:
             fields.pop(key)
         for key, patterns in NARRATIVE_PATTERNS.items():
-            if key in fields or key in repeated:
+            if key in repeated:
                 continue
             hits = {match.group(1) for pattern in patterns for match in re.finditer(pattern, story, re.I)}
+            if key in fields:
+                hits.add(fields.pop(key))
             if len(hits) == 1:
-                fields[key] = hits.pop()
+                candidate = hits.pop()
+                if key == "owner" and re.search(r"\b(?:said|says|told|when|who|that|and|my|our|was|had|never|not)\b", candidate, re.I):
+                    continue
+                fields[key] = candidate
     return {key: val.strip() for key, val in fields.items() if key in LABELS and isinstance(val, str)
             and val.strip() and len(val) <= 180 and val in story}

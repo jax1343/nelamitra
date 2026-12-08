@@ -8,6 +8,9 @@ class InputError(ValueError):
     pass
 
 
+SOURCE_METHODS = ("unknown", "memory", "copy", "original")
+
+
 def clean(value, limit=180):
     if not isinstance(value, str) or len(value) > limit or any(
         unicodedata.category(c) in ("Cc", "Cs") for c in value
@@ -57,7 +60,7 @@ def normalize(raw):
     flags = {"has_will", "dispute", "mother_alive"}
     groups = {"land": {"survey_number", "village", "taluk", "district", "extent"},
               "names_on_documents": {"rtc", "death_certificate"}}
-    mapping(raw, text_fields | flags | set(groups) | {"documents", "spouses", "children"})
+    mapping(raw, text_fields | flags | set(groups) | {"documents", "document_sources", "spouses", "children"})
     if len(json.dumps(raw, ensure_ascii=True)) > 96000:
         raise InputError("Case file is too large.")
     out = {k: clean(raw[k]) for k in text_fields if k in raw}
@@ -69,6 +72,10 @@ def normalize(raw):
     if not isinstance(docs, dict) or len(docs) > 32:
         raise InputError("Invalid document inventory.")
     out["documents"] = {clean(k, 60): flag(v) for k, v in docs.items()}
+    sources = mapping(raw.get("document_sources", {}), groups["names_on_documents"])
+    if any(method not in SOURCE_METHODS for method in sources.values()):
+        raise InputError("Choose how each document name was obtained.")
+    out["document_sources"] = dict(sources)
     for k in ("spouses", "children"):
         out[k] = people(raw.get(k, []))
     if out.get("date_of_death"):

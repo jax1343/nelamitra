@@ -1,0 +1,12 @@
+[
+  ["Death and survey", "My mother Indira passed away. The survey number is 92/1.", {"owner":"Indira","survey":"92/1"}, []],
+  ["No kinship formula", "Lakshmi was the owner. She died in June. We have not found a will.", {"owner":"Lakshmi"}, ["has_will"]],
+  ["Kannada narration", "ನಮ್ಮ ತಂದೆ ವಿನಯ್ ತೀರಿಕೊಂಡರು. ಸರ್ವೆ ಸಂಖ್ಯೆ ೨೭/೩.", {"owner":"ವಿನಯ್","survey":"೨೭/೩"}, []],
+  ["Mixed land account", "Our land in Kere Village is DEMO-27. ಅಕ್ಕನಿಗೆ ಆಕ್ಷೇಪಣೆ ಇದೆ.", {"village":"Kere Village","survey":"DEMO-27"}, ["dispute"]],
+  ["Unnamed relative", "We don't know the spelling of the name on either document.", {}, []],
+  ["Competing references", "The letter shows DEMO-72. My aunt remembers DEMO-77.", {}, []],
+  ["Kannada alternative phrasing", "ನನ್ನ ಅಮ್ಮನ ಹೆಸರು ಲತಾ. ಅವರು ಕಳೆದ ತಿಂಗಳು ನಿಧನರಾದರು. ಉಯಿಲು ಇದೆಯೇ ಎಂದು ಗೊತ್ತಿಲ್ಲ.", {"owner":"ಲತಾ"}, ["has_will"]],
+  ["Two documents", "Name on RTC: M K Rao, name on death certificate: Mohan Rao.", {"rtc":"M K Rao","dc":"Mohan Rao"}, []],
+  ["Unlabelled document reading", "The RTC reads Saroja but the death certificate reads Sarojamma.", {"rtc":"Saroja","dc":"Sarojamma"}, []],
+  ["Uncontested", "Our mother Veda passed away. There is no dispute.", {"owner":"Veda"}, ["dispute"]]
+]
