@@ -7,6 +7,20 @@ from streamlit.testing.v1 import AppTest
 
 
 class ScreenTest(unittest.TestCase):
+    def test_kannada_spoken_sample_requires_draft_correction(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"NELAMITRA_DATA_DIR": directory}):
+            app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20).run()
+            app.selectbox(key="scenario_kn").set_value("spoken").run()
+            next(b for b in app.button if b.label == "ಮಾದರಿ ಕುಟುಂಬ ಬಳಸಿ").click().run()
+            self.assertEqual(app.text_input(key="input_owner").value, "ರವಿ")
+            self.assertEqual(app.text_input(key="input_rtc").value, app.text_input(key="input_dc").value)
+            app.text_input(key="input_enrol").input("citizen-test-phrase")
+            app.checkbox(key="input_consent").check().run()
+            next(b for b in app.button if b.label == "ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಸಿ").click().run()
+            self.assertFalse(app.exception)
+            self.assertTrue(any("ಕುಟುಂಬ ತಿಳಿಸಿದ ಕರಡು ಹೆಸರನ್ನು ಪರಿಶೀಲಿಸಿ" in m.value for m in app.markdown))
+            self.assertFalse(any((b.key or "").startswith("difference_") for b in app.button))
+
     def test_sample_resume_approve_and_lock(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"NELAMITRA_DATA_DIR": directory}):
             app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20)

@@ -1,6 +1,14 @@
-# Development status · 7 December 2026
+# Development status · 8 December 2026
 
 Internal delivery deadline **10 December 2026**, India time. Team-reported competition deadline **13 December**.
+
+## December 8 frontend and integration
+
+The frontend uses the tested `bd6df9f` backend. Three selectable fictional samples work in Kannada and English. The dashboard uses the shared backend concern labels, groups each name with its source and highlights the entries needing attention. It keeps document confirmation unavailable for a family-only mismatch. Café handoff now acknowledges a saved note and downloads the corresponding packet without triggering a rerun. The family interview also allows an unspecified gender and no longer infers a spouse's gender.
+
+On Windows with Python 3.11.9, `python -m unittest discover -s tests -v` passed 17 tests. The added screen regression exercises the Kannada misheard-name sample. `python tools/browser_walkthrough.py --channel msedge --screenshots docs/screens` launched the real app on loopback. It checked a matching case, a saved approval reopened in a new browser context, a corrected family answer at 390 × 844, and a confirmed document discrepancy with a downloaded HTML handoff. A previous run found that a handoff download could be cancelled during a rerun. The script now waits for the saved-note acknowledgement and verifies the actual downloaded file. See the [screenshots and demo script](docs/WALKTHROUGH.md).
+
+The deliverable is a local simulation. HTTPS hosting, Docker execution, physical-device microphone accuracy, field trials and reviewed Karnataka legal guidance remain pending. Live Lyzr and Sarvam calls were outside these tests.
 
 ## December 7 backend verification
 
@@ -8,7 +16,7 @@ On Windows with Python 3.11.9 the original nine tests passed at `a4a9921`. After
 
 The agent compares RTC and death-certificate entries separately from the family answer. Missing evidence, a possible transcription error, confirmed document differences, a reported will and a dispute have separate findings. A saved case with the old ambiguous finding is checked on read before an approval or handoff. Regression tests cover source values in the printable handoff, persistent human review after edits, and reopening an already receipted case. The existing lost-response test counts simulator receipts after restart.
 
-The backend branch is `codex/demo-agent`. The team deferred frontend integration. Account A's existing dashboard indexes its local labels by finding code and lacks `reported_owner_name`. A family-only mismatch therefore needs the new UI label before the browser walkthrough. The backend workflow and exported handoff already handle it. The combined build, screenshots and four-scenario browser walkthrough remain pending.
+At the December 7 backend checkpoint the dashboard lacked the new `reported_owner_name` label. The December 8 frontend integrates that finding.
 
 ### Final backend checks on December 7
 

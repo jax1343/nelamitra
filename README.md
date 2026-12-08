@@ -17,6 +17,8 @@ On Linux or macOS, substitute `.venv/bin/python` for the Windows interpreter pat
 
 ## Three-minute walkthrough
 
+The [judging walkthrough](docs/WALKTHROUGH.md) has desktop and mobile screenshots, a timed demo and browser verification instructions. The home screen offers matching names, a misheard family name or conflicting documents in either language.
+
 1. Select Kannada or English and choose the sample family. Confirm the details and choose a private citizen approval phrase. Save the case and keep its resume code. The two secrets have different purposes.
 2. For a difficult case, edit the fictional death-certificate entry in the draft. Compare it with the RTC entry. If the two originals differ, confirm that observation and download the bilingual café handoff. If both documents agree and only the family-reported name differs, check and correct the family answer in the draft. Any reported will or dispute still requires human review. Editing the draft leaves both official documents untouched.
 3. With a matching case, inspect the simulated request. Decline it or enter the citizen phrase to approve. An approved request receives a simulation receipt and a status check. Lock the screen and reopen with the resume code to see the saved result.

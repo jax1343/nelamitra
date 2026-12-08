@@ -9,8 +9,9 @@ from streamlit.components.v1 import declare_component
 
 from nelamitra.cases import InputError, clean, parse_file
 from nelamitra.family import person_form
-from nelamitra.guidance import evidence, next_question
+from nelamitra.guidance import CONCERNS, next_question
 from nelamitra.packet import packet
+from nelamitra.presentation import case_sources, home_header, masthead, sample_case, source_list
 from nelamitra.sandbox import Sandbox
 from nelamitra.speech import transcribe
 from nelamitra.store import AccessError, Conflict, Store
@@ -21,7 +22,7 @@ from nelamitra.workflow import advance, approve, confirm_document_difference, de
 st.set_page_config(page_title="Nelamitra · ನೆಲಮಿತ್ರ", page_icon="🌾", layout="centered")
 s = st.session_state
 browser_voice = declare_component("voice_answer", path=str(Path(__file__).parent / "nelamitra/browser_voice"))
-lang = st.selectbox("ಭಾಷೆ / Language", ["ಕನ್ನಡ", "English"], key="language")
+lang = masthead()
 
 
 def t(en, kn):
@@ -51,15 +52,17 @@ def interview(store):
     raw = s.edit
     land = raw.get("land", {})
     names = raw.get("names_on_documents", {})
-    labels = {"owner": t("Owner name", "ಮಾಲೀಕರ ಹೆಸರು"), "village": t("Village", "ಗ್ರಾಮ"),
+    labels = {"owner": t("Name the family uses for the owner", "ಕುಟುಂಬ ತಿಳಿಸಿದ ಮಾಲೀಕರ ಹೆಸರು"), "village": t("Village", "ಗ್ರಾಮ"),
               "survey": t("Survey number", "ಸರ್ವೆ ಸಂಖ್ಯೆ"), "rtc": t("Name on RTC", "ಪಹಣಿಯಲ್ಲಿರುವ ಹೆಸರು"),
               "dc": t("Name on death certificate", "ಮರಣ ಪ್ರಮಾಣಪತ್ರದಲ್ಲಿರುವ ಹೆಸರು")}
     initial = [raw.get("deceased_name", ""), land.get("village", ""), land.get("survey_number", ""),
                names.get("rtc", ""), names.get("death_certificate", "")]
     for key, value in zip(labels, initial):
         s.setdefault("input_" + key, value)
-    st.subheader(t("Tell us about the land", "ಜಮೀನಿನ ವಿವರ ನೀಡಿ"))
-    with st.expander(t("Speak an answer", "ಮಾತಿನ ಮೂಲಕ ಉತ್ತರಿಸಿ"), expanded=True):
+    st.title(t("Tell us about the land", "ಜಮೀನಿನ ವಿವರ ನೀಡಿ"))
+    st.caption(t("Use fictional details. You can leave unknown answers blank.",
+                 "ಕಾಲ್ಪನಿಕ ವಿವರ ಬಳಸಿ. ತಿಳಿಯದ ಉತ್ತರಗಳನ್ನು ಖಾಲಿ ಬಿಡಬಹುದು."))
+    with st.expander(t("Speak an answer", "ಮಾತಿನ ಮೂಲಕ ಉತ್ತರಿಸಿ"), expanded=not bool(raw)):
         targets = {"story": t("Describe the whole case", "ಪ್ರಕರಣದ ವಿವರ ಹೇಳಿ"), **labels}
         target = st.selectbox(t("What would you like to say?", "ನೀವು ಏನು ಹೇಳಲು ಬಯಸುತ್ತೀರಿ?"), list(targets), format_func=targets.get)
         voice = browser_voice(target=target, lang=t("en-IN", "kn-IN"), prompt=targets[target],
@@ -110,6 +113,7 @@ def interview(store):
         else:
             st.info(t("No clear fields found. Enter or dictate the details below.",
                       "ಸ್ಪಷ್ಟ ವಿವರಗಳು ಸಿಗಲಿಲ್ಲ. ಕೆಳಗೆ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ."))
+    st.subheader(t("Check the names and parcel", "ಹೆಸರುಗಳು ಮತ್ತು ಜಮೀನಿನ ವಿವರ ಪರಿಶೀಲಿಸಿ"))
     values = {k: st.text_input(label, key="input_" + k, max_chars=180) for k, label in labels.items()}
     extra_land = {}
     with st.expander(t("Other land details", "ಜಮೀನಿನ ಇತರ ವಿವರ")):
@@ -133,7 +137,7 @@ def interview(store):
         count = st.number_input(t("Additional children", "ಸೇರಿಸಬೇಕಾದ ಮಕ್ಕಳ ಸಂಖ್ಯೆ"), 0,
                                 20 - len(children), 0, key="input_count") if len(children) < 20 else 0
         for idx in range(count):
-            children.append(person_form(f"input_child{idx}_", t("Child", "ಮಗು") + f" {idx+1}", True))
+            children.append(person_form(f"input_child{idx}_", t("Child", "ಮಗು") + f" {idx+1}", True, t))
         spouse = st.text_input(t("Additional spouse name (optional)", "ಸಂಗಾತಿಯ ಹೆಸರು (ಐಚ್ಛಿಕ)"),
                                key="input_spouse", max_chars=180)
     phrase = ""
@@ -178,11 +182,26 @@ PHASE = {
     "retry": ("Sandbox unavailable. Your progress is saved.", "ಸ್ಯಾಂಡ್‌ಬಾಕ್ಸ್ ಲಭ್ಯವಿಲ್ಲ. ನಿಮ್ಮ ಪ್ರಗತಿ ಉಳಿಸಲಾಗಿದೆ."),
     "complete": ("The local sandbox acknowledged the rehearsal.", "ಸ್ಥಳೀಯ ಸ್ಯಾಂಡ್‌ಬಾಕ್ಸ್ ಡೆಮೊ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಿದೆ.")
 }
-REASONS = {"owner": ("Owner name", "ಮಾಲೀಕರ ಹೆಸರು"), "village": ("Village", "ಗ್ರಾಮ"),
+MISSING = {"owner": ("Owner name", "ಮಾಲೀಕರ ಹೆಸರು"), "village": ("Village", "ಗ್ರಾಮ"),
            "rtc": ("Name on RTC", "ಪಹಣಿಯಲ್ಲಿರುವ ಹೆಸರು"), "dc": ("Name on death certificate", "ಮರಣ ಪ್ರಮಾಣಪತ್ರದಲ್ಲಿರುವ ಹೆಸರು"),
            "survey": ("Survey number", "ಸರ್ವೆ ಸಂಖ್ಯೆ"), "has_will": ("Will", "ಉಯಿಲು"),
-           "dispute": ("Family dispute", "ಕುಟುಂಬದ ಆಕ್ಷೇಪಣೆ"),
-           "document_names": ("Names on documents differ", "ದಾಖಲೆಗಳಲ್ಲಿ ಹೆಸರು ಬೇರೆ ಇದೆ")}
+           "dispute": ("Family dispute", "ಕುಟುಂಬದ ಆಕ್ಷೇಪಣೆ")}
+
+STEPS = {
+    **PHASE,
+    "inspect_intake": ("Checked the intake answers", "ನಮೂದಿಸಿದ ವಿವರ ಪರಿಶೀಲಿಸಲಾಗಿದೆ"),
+    "lookup_rtc": ("Looked up the parcel in the demo register", "ಡೆಮೊ ಪಟ್ಟಿಯಲ್ಲಿ ಜಮೀನನ್ನು ಹುಡುಕಲಾಗಿದೆ"),
+    "prepare_packet": ("Prepared the rehearsal request", "ಡೆಮೊ ವಿನಂತಿ ಸಿದ್ಧಪಡಿಸಲಾಗಿದೆ"),
+    "intake_revised": ("Saved the family's corrections", "ಕುಟುಂಬದ ತಿದ್ದುಪಡಿಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ"),
+    "intake_sources_rechecked": ("Rechecked the saved source names", "ಉಳಿಸಿದ ಹೆಸರುಗಳನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸಲಾಗಿದೆ"),
+    "handoff_updated": ("Saved the café handoff note", "ಕೆಫೆ ಹಸ್ತಾಂತರ ಟಿಪ್ಪಣಿ ಉಳಿಸಲಾಗಿದೆ"),
+    "family_confirmed_document_difference": ("Family confirmed the originals differ", "ಮೂಲ ದಾಖಲೆಗಳಲ್ಲಿ ವ್ಯತ್ಯಾಸವಿದೆ ಎಂದು ಕುಟುಂಬ ದೃಢಪಡಿಸಿದೆ"),
+    "citizen_requested_cafe_assistance": ("Citizen requested café help", "ನಾಗರಿಕರು ಕೆಫೆ ಸಹಾಯ ಕೋರಿದ್ದಾರೆ"),
+    "citizen_approved_simulation": ("Citizen approved the rehearsal", "ನಾಗರಿಕರು ಡೆಮೊಗೆ ಒಪ್ಪಿಗೆ ನೀಡಿದ್ದಾರೆ"),
+    "rehearsal_declined": ("Citizen declined the rehearsal", "ನಾಗರಿಕರು ಡೆಮೊ ನಿರಾಕರಿಸಿದ್ದಾರೆ"),
+    "submit_simulation": ("Sent the approved local request", "ಒಪ್ಪಿಗೆ ಪಡೆದ ಸ್ಥಳೀಯ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ"),
+    "check_receipt": ("Verified the simulation receipt", "ಡೆಮೊ ಸ್ವೀಕೃತಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆ"),
+}
 
 
 def dashboard(store, sandbox):
@@ -190,16 +209,20 @@ def dashboard(store, sandbox):
     if state["phase"] == "working":
         advance(store, s.code, sandbox)
         version, state = store.read(s.code)
+    st.title(t("Your case", "ನಿಮ್ಮ ಪ್ರಕರಣ"))
     st.subheader(t(*PHASE[state["phase"]]))
     seen = state["seen"]
     question = t(*next_question(state))
     st.write(question)
     browser_voice(target="next_step", lang=t("en-IN", "kn-IN"), prompt=question, listen_only=True,
                   listen=t("Listen to the next step", "ಮುಂದಿನ ಹಂತವನ್ನು ಕೇಳಿ"), key="listen_next")
-    for label, value in evidence(state):
-        st.text(f"{t(*label)} · {value}")
-    for reason in seen["intake"]["missing"] + seen["intake"]["concerns"]:
-        st.write("• " + t(*REASONS[reason]))
+    intake = seen.get("intake", {})
+    for reason in intake.get("missing", []):
+        st.write(t("Still needed · ", "ಬೇಕಾದ ವಿವರ · ") + t(*MISSING[reason]))
+    for reason in intake.get("concerns", []):
+        st.write("• " + t(*CONCERNS[reason]))
+    st.subheader(t("Compare the sources", "ಮಾಹಿತಿಯ ಮೂಲಗಳನ್ನು ಹೋಲಿಸಿ"))
+    case_sources(state, t)
     if state["phase"] == "needs_review" and "document_names" in seen["intake"]["concerns"]:
         if st.button(t("I checked the originals. Save this difference for review.",
                        "ಮೂಲ ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿದ್ದೇನೆ. ವ್ಯತ್ಯಾಸವನ್ನು ಪರಿಶೀಲನೆಗೆ ಉಳಿಸಿ."), key=f"difference_{version}"):
@@ -209,8 +232,7 @@ def dashboard(store, sandbox):
         st.write(t("This code opens the case for review and editing. Keep the citizen's approval phrase separate.",
                    "ಈ ಸಂಕೇತದಿಂದ ಪ್ರಕರಣವನ್ನು ಪರಿಶೀಲಿಸಬಹುದು ಹಾಗೂ ತಿದ್ದಬಹುದು. ಒಪ್ಪಿಗೆ ಪದಗುಚ್ಛವನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಡಿ."))
         st.code(s.code)
-    with st.expander(t("Review saved details", "ಉಳಿಸಿದ ವಿವರ ಪರಿಶೀಲಿಸಿ"),
-                     expanded=state["phase"] == "awaiting_approval"):
+    with st.expander(t("Review saved details", "ಉಳಿಸಿದ ವಿವರ ಪರಿಶೀಲಿಸಿ")):
         st.json(state["case"])
         if seen.get("record"):
             st.write(t("Synthetic register entry", "ಡೆಮೊ ದಾಖಲೆಯ ವಿವರ"))
@@ -218,7 +240,9 @@ def dashboard(store, sandbox):
     if state["phase"] == "awaiting_approval":
         st.write(t("The local simulator receives the fields below.",
                    "ಸ್ಥಳೀಯ ಡೆಮೊ ಸೇವೆಗೆ ಈ ಕೆಳಗಿನ ವಿವರಗಳನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತದೆ."))
-        st.json(seen["packet"]["simulation_payload"])
+        payload = seen["packet"]["simulation_payload"]
+        fields = {"parcel": ("Demo parcel", "ಡೆಮೊ ಜಮೀನು"), "operation": ("Request reference", "ವಿನಂತಿಯ ಸಂಕೇತ")}
+        source_list([(fields.get(key, (key, key)), str(value)) for key, value in payload.items()], t)
         phrase = st.text_input(t("Citizen approval phrase", "ನಾಗರಿಕರ ಒಪ್ಪಿಗೆ ಪದಗುಚ್ಛ"),
                                type="password", key=f"confirm_{version}", max_chars=128)
         if st.button(t("I approve this sandbox rehearsal", "ಈ ಡೆಮೊ ವಿನಂತಿಗೆ ನನ್ನ ಒಪ್ಪಿಗೆ ಇದೆ"),
@@ -238,23 +262,30 @@ def dashboard(store, sandbox):
         start_edit(state["case"], version)
         st.rerun()
     if can_edit:
-        with st.expander(t("Café operator handoff", "ಕೆಫೆ ನಿರ್ವಾಹಕರಿಗೆ ಹಸ್ತಾಂತರ")):
+        with st.expander(t("JanAI Café handoff", "JanAI ಕೆಫೆಗೆ ಹಸ್ತಾಂತರ"), expanded=state["phase"] == "operator_review"):
             st.write(t("With the citizen, review the reason above, record the next question, then give them their resume code.",
                        "ನಾಗರಿಕರೊಂದಿಗೆ ವಿವರ ಪರಿಶೀಲಿಸಿ, ಮುಂದಿನ ಪ್ರಶ್ನೆಯನ್ನು ದಾಖಲಿಸಿ ಮತ್ತು ಅವರಿಗೆ ಸಂಕೇತ ನೀಡಿ."))
             note = st.text_input(t("Next question for the reviewer", "ಪರಿಶೀಲಕರಿಗೆ ಮುಂದಿನ ಪ್ರಶ್ನೆ"),
                                  value=state.get("handoff", ""), max_chars=180, key=f"note_{version}")
+            if s.pop("handoff_saved", False):
+                st.success(t("Handoff note saved.", "ಹಸ್ತಾಂತರ ಟಿಪ್ಪಣಿ ಉಳಿಸಲಾಗಿದೆ."))
             if st.button(t("Save handoff", "ಹಸ್ತಾಂತರ ಉಳಿಸಿ"), key=f"handoff_{version}"):
                 state["handoff"] = clean(note)
                 state["history"] = (state["history"] + ["handoff_updated"])[-60:]
                 store.save(s.code, version, state)
+                s.handoff_saved = True
                 st.rerun()
     with st.expander(t("Steps taken", "ಪೂರ್ಣಗೊಂಡ ಹಂತಗಳು")):
         for step in state["history"]:
-            st.text(step)
+            if step.startswith("failed_"):
+                st.text(t("Step could not finish · ", "ಹಂತ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ · ") +
+                        t(*STEPS.get(step[7:], (step[7:], step[7:]))))
+            else:
+                st.text(t(*STEPS.get(step, (step, step))))
     st.download_button(t("Printable private summary", "ಮುದ್ರಿಸಬಹುದಾದ ಖಾಸಗಿ ಸಾರಾಂಶ"), packet(state),
-                       "nelamitra-summary.html", "text/html")
+                       "nelamitra-summary.html", "text/html", on_click="ignore")
     st.download_button(t("Export private case JSON", "ಖಾಸಗಿ ಪ್ರಕರಣ JSON ಡೌನ್‌ಲೋಡ್"),
-                       json.dumps(state["case"], ensure_ascii=False, indent=2), "nelamitra-case.json", "application/json")
+                       json.dumps(state["case"], ensure_ascii=False, indent=2), "nelamitra-case.json", "application/json", on_click="ignore")
     with st.expander(t("Delete saved case", "ಉಳಿಸಿದ ಪ್ರಕರಣ ಅಳಿಸಿ")):
         confirm = st.checkbox(t("Permanently delete this saved case", "ಈ ಪ್ರಕರಣವನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ"), key=f"del_{version}")
         if st.button(t("Confirm deletion", "ಅಳಿಸುವುದನ್ನು ಖಚಿತಪಡಿಸಿ"), disabled=not confirm, key=f"erase_{version}"):
@@ -264,9 +295,8 @@ def dashboard(store, sandbox):
 
 def main():
     store, sandbox = services(os.getenv("NELAMITRA_DATA_DIR", "data"))
-    st.title("Nelamitra · ನೆಲಮಿತ್ರ")
-    st.caption(t("Inheritance case preparation · Synthetic demo only. No government filing.",
-                 "ವಾರಸತ್ವ ಪ್ರಕರಣ ಸಿದ್ಧತೆ · ಕಾಲ್ಪನಿಕ ಡೆಮೊ ಮಾತ್ರ. ಸರ್ಕಾರಿ ಅರ್ಜಿ ಸಲ್ಲಿಸುವುದಿಲ್ಲ."))
+    st.caption(t("Local simulation · Use fictional details. No government filing.",
+                 "ಸ್ಥಳೀಯ ಡೆಮೊ · ಕಾಲ್ಪನಿಕ ವಿವರ ಬಳಸಿ. ಸರ್ಕಾರಿ ಅರ್ಜಿ ಸಲ್ಲಿಸುವುದಿಲ್ಲ."))
     if "code" in s or s.get("editing"):
         if st.button(t("Lock and clear this screen", "ಈ ಪರದೆಯನ್ನು ಲಾಕ್ ಮಾಡಿ"), key="lock"):
             lock()
@@ -278,15 +308,24 @@ def main():
         else:
             dashboard(store, sandbox)
         return
-    st.write(t("Use fictional details. Save the private resume code before leaving the case.",
-               "ಕಾಲ್ಪನಿಕ ವಿವರ ಬಳಸಿ. ಹೊರಡುವ ಮೊದಲು ಖಾಸಗಿ ಸಂಕೇತವನ್ನು ಉಳಿಸಿ."))
-    if st.button(t("Start a case", "ಪ್ರಕರಣ ಪ್ರಾರಂಭಿಸಿ"), type="primary"):
-        start_edit({})
-        st.rerun()
-    if st.button(t("Try the sample family", "ಮಾದರಿ ಕುಟುಂಬ ಬಳಸಿ")):
-        filename = t("case_male_clean.json", "case_kannada.json")
-        start_edit(parse_file((Path(__file__).parent / "samples" / filename).read_bytes()))
-        st.rerun()
+    home_header(t)
+    new, demo = st.columns(2)
+    with new.container(border=True):
+        st.subheader(t("Start with your story", "ನಿಮ್ಮ ವಿವರಣೆಯಿಂದ ಪ್ರಾರಂಭಿಸಿ"))
+        st.write(t("Speak or type in Kannada or English. Check the written words before saving.",
+                   "ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಹೇಳಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ. ಉಳಿಸುವ ಮೊದಲು ಪಠ್ಯ ಪರಿಶೀಲಿಸಿ."))
+        if st.button(t("Start a case", "ಪ್ರಕರಣ ಪ್ರಾರಂಭಿಸಿ"), type="primary", icon=":material/edit_note:"):
+            start_edit({})
+            st.rerun()
+    with demo.container(border=True):
+        st.subheader(t("Explore a sample case", "ಮಾದರಿ ಪ್ರಕರಣ ನೋಡಿ"))
+        scenarios = {"matching": t("Matching names", "ಹೊಂದುವ ಹೆಸರುಗಳು"), "spoken": t("Misheard family name", "ತಪ್ಪಾಗಿ ಕೇಳಿಸಿಕೊಂಡ ಹೆಸರು"),
+                     "documents": t("Conflicting documents", "ದಾಖಲೆಗಳಲ್ಲಿ ವ್ಯತ್ಯಾಸ")}
+        scenario = st.selectbox(t("Choose a fictional case", "ಕಾಲ್ಪನಿಕ ಪ್ರಕರಣ ಆರಿಸಿ"), list(scenarios),
+                                format_func=scenarios.get, key="scenario_" + t("en", "kn"))
+        if st.button(t("Try the sample family", "ಮಾದರಿ ಕುಟುಂಬ ಬಳಸಿ"), icon=":material/folder_open:"):
+            start_edit(sample_case(scenario, t))
+            st.rerun()
     with st.expander(t("Resume a case", "ಪ್ರಕರಣ ಮುಂದುವರಿಸಿ")):
         code = st.text_input(t("Private code", "ಖಾಸಗಿ ಸಂಕೇತ"), type="password")
         if st.button(t("Unlock case", "ಪ್ರಕರಣ ತೆರೆಯಿರಿ")):
@@ -306,7 +345,18 @@ def main():
 
 try:
     main()
-except (AccessError, Conflict, InputError) as err:
-    st.error(str(err))
+except AccessError:
+    st.error(t("Check the private resume code and try again.", "ಖಾಸಗಿ ಪ್ರಕರಣ ಸಂಕೇತ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."))
+except Conflict as err:
+    st.error(t(str(err), "ಉಳಿಸಿದ ಪ್ರಕರಣ ಬದಲಾಗಿದೆ. ಇತ್ತೀಚಿನ ವಿವರ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."))
+except InputError as err:
+    message = str(err)
+    kannada = {
+        "Choose a private approval phrase between 10 and 128 characters.": "10 ರಿಂದ 128 ಅಕ್ಷರಗಳ ಖಾಸಗಿ ಒಪ್ಪಿಗೆ ಪದಗುಚ್ಛ ಆರಿಸಿ.",
+        "Check the citizen approval phrase.": "ನಾಗರಿಕರ ಒಪ್ಪಿಗೆ ಪದಗುಚ್ಛವನ್ನು ಪರಿಶೀಲಿಸಿ.",
+        "Dictation failed. Retry or type the answer.": "ಧ್ವನಿ ಗುರುತಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಉತ್ತರ ಟೈಪ್ ಮಾಡಿ.",
+        "Lyzr could not read this story. Use local suggestions or type the fields.": "Lyzr ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ. ಸ್ಥಳೀಯ ಸಲಹೆ ಬಳಸಿ ಅಥವಾ ವಿವರ ಟೈಪ್ ಮಾಡಿ.",
+    }
+    st.error(t(message, kannada.get(message, "ನಮೂದಿಸಿದ ವಿವರ ಪರಿಶೀಲಿಸಿ. " + message)))
 except (sqlite3.Error, OSError):
     st.error(t("Storage or a local service is unavailable. Try again.", "ಸ್ಥಳೀಯ ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."))

@@ -9,6 +9,11 @@ gatherUsageStats = false
 
 [client]
 showErrorDetails = "none"
+toolbarMode = "viewer"
 
 [theme]
-primaryColor = "#227052"
+base = "light"
+primaryColor = "#20563e"
+backgroundColor = "#fafaf4"
+secondaryBackgroundColor = "#edf1e7"
+textColor = "#182f27"

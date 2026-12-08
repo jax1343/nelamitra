@@ -1,0 +1,41 @@
+:root {
+  --desk-ink: #172f29;
+  --desk-green: #194d3b;
+  --desk-line: #cbd6cb;
+}
+[data-testid="stMainBlockContainer"] {max-width: 63rem; padding-top: 3.5rem; padding-bottom: 4rem;}
+.wordmark {display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; color:var(--desk-ink);
+  font: bold 1.65rem/1.4 Georgia,serif;}
+.wordmark span {font:normal 1.05rem/1.5 system-ui,sans-serif; color:#426455;}
+.wordmark i {width:1.8rem;height:1.8rem;border-radius:65% 12% 65% 12%;background:
+  repeating-linear-gradient(135deg,#2b694d 0 4px,#d9e8ae 5px 6px);}
+.desk-hero {position:relative; isolation:isolate; overflow:hidden; display:grid; grid-template-columns:1.5fr 1fr;
+  align-items:center; gap:2rem; padding:clamp(1.5rem,4vw,3.2rem); border-radius:1.4rem; background:#153d31; color:#fffbee;}
+.desk-hero::before {content:"";position:absolute;z-index:-1;right:-14%;top:-90%;width:68%;height:290%;
+  transform:rotate(-22deg);border-radius:48%;opacity:.38;
+  background:repeating-radial-gradient(ellipse at 80% 50%,transparent 0 11px,#64926e 12px 14px,transparent 15px 22px);}
+.desk-hero h1 {font:normal clamp(2.4rem,5vw,4.4rem)/1.02 Georgia,"Nirmala UI",serif;
+  letter-spacing:-.04em; color:#fffbee; margin:.4rem 0 1rem; padding:0;}
+.desk-hero:lang(kn) h1 {font-size:clamp(2.1rem,4vw,3.3rem);line-height:1.45;letter-spacing:0;}
+.desk-intro p {font-size:1.05rem;line-height:1.6;max-width:33rem;margin:0;}
+.desk-intro .scope {color:#d8e8ad;font-size:.88rem;font-weight:650;}
+.sample-folio {color:#243c30;background:#faf4dc;padding:1.35rem;transform:rotate(2deg);
+  border-radius:.3rem;box-shadow:5px 5px 0 #bac6a3,9px 9px 0 #829b7d;}
+.paper-title {font-size:.88rem;font-weight:650;border-bottom:1px solid #bfc2a5;padding-bottom:.55rem;}
+.parcel {font:normal 2rem/1.4 Georgia,serif;margin:.55rem 0;}
+.sample-folio dl {display:grid;grid-template-columns:auto 1fr;gap:.4rem;margin:0;}
+.sample-folio dt,.sources dt {color:#465c50;font-size:.88rem;}
+.sample-folio dd {text-align:right;margin:0;font-weight:600;}
+.sources {margin:.4rem 0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem;}
+.sources div {flex:1 1 max(30%,12rem);background:#fffef8;padding:.85rem 1rem;border:1px solid var(--desk-line);border-radius:.65rem;}
+.sources .check-source {background:#fff4df;border-color:#bb945d;}
+.sources dd {margin:.2rem 0 0;font-weight:650;overflow-wrap:anywhere;}
+.stApp button:focus-visible,.stApp summary:focus-visible {outline:3px solid #99601f;outline-offset:2px;}
+.stApp [data-testid="stBaseButton-primary"],.stApp [data-testid="stBaseButton-secondary"],
+.stApp [data-testid="stDownloadButton"] button {min-height:44px;}
+@media(max-width:640px) {
+  [data-testid="stMainBlockContainer"] {padding:4.5rem 1rem 2rem;}
+  .desk-hero {display:block;padding:1.35rem;border-radius:1rem;}
+  .sample-folio {display:none;}
+  .wordmark {font-size:1.4rem;}
+}
