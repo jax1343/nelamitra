@@ -7,6 +7,7 @@
 !nelamitra/
 !nelamitra/*.py
 !nelamitra/desk.css
+!nelamitra/survey.webp
 !nelamitra/browser_voice/
 !nelamitra/browser_voice/index.html
 !samples/

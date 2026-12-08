@@ -2,6 +2,18 @@
 
 Internal delivery deadline **10 December 2026**, India time. Team-reported competition deadline **13 December**.
 
+## Civic interface redesign
+
+The original landing screen repeated the start action in two equally weighted panels. The review screen mixed corrections, consent, receipts and file administration in one column. The revised home prioritises citizen intake and resume, with separate fictional examples and operator assistance. An original, locally bundled land-survey illustration is labelled fictional. The screen uses navy headings, blue controls, white reading surfaces and source-by-source comparisons with text explanations. The interview groups the family answer and original document entries before the parcel details.
+
+Family-only spelling corrections can be saved inline without replacing document evidence. A confirmed conflict routes to the café handoff. The receipt appears before the source list. Lock clears the case and retains the selected interface language. The document language follows the Kannada/English switch. Motion is limited to control feedback and respects reduced-motion preferences.
+
+QA uses Edge and synthetic records. Reproduce with `python -m unittest discover -s tests -v` and `python tools/browser_walkthrough.py --channel msedge --screenshots docs/screens --layouts out/layouts`. The browser checks keyboard entry, language switching, blank intake, missing evidence, family corrections, rejection of an invalid resume code, declining and approving a rehearsal, resuming the receipt in a fresh browser context and the operator export. Responsive checks also open the downloaded HTML itself. Windows socket-close diagnostics can occur when a disposable browser context closes.
+
+**Judge’s critique.** The demo can show exactly which source disagreed and what the citizen approved. The interface does not yet have evidence from rural users or a physical Kannada dictation trial. Human translation review, screen-reader testing with users and live provider evaluation remain open. The diagram depicts fictional terrain, and every receipt comes from the local simulator.
+
+Observed on December 8: all 17 unit and Streamlit screen tests passed. The browser run completed and produced 42 layout captures across 14 screens or states at three widths, including the downloaded handoff. A phone check initially measured overflow during component resizing. Embedded frames now respect the container width, and the check waits for resize processing before asserting the final dimensions.
+
 ## December 8 frontend and integration
 
 The frontend uses the tested `bd6df9f` backend. Three selectable fictional samples work in Kannada and English. The dashboard uses the shared backend concern labels, groups each name with its source and highlights the entries needing attention. It keeps document confirmation unavailable for a family-only mismatch. Café handoff now acknowledges a saved note and downloads the corresponding packet without triggering a rerun. The family interview also allows an unspecified gender and no longer infers a spouse's gender.

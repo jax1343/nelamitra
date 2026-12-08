@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{color-scheme:light}body{color:#18382b;font:1rem/1.45 system-ui;margin:0}
-button,input{font:inherit;min-height:44px;margin:.2rem 0;padding:.35rem .65rem;border:1px solid #819387;border-radius:.5rem;background:#fffef8;color:inherit}
-button:enabled{cursor:pointer}button:disabled{opacity:.6}button:focus-visible,input:focus-visible{outline:3px solid #99601f;outline-offset:-3px}
+:root{color-scheme:light}body{color:#142B4A;font:1rem/1.55 "Segoe UI","Nirmala UI",sans-serif;margin:0}
+button,input{font:inherit;min-height:44px;margin:.2rem 0;padding:.35rem .75rem;border:1px solid #8096af;border-radius:4px;background:#fff;color:inherit}
+#record:enabled{border-color:#315B8A;color:#142B4A;background:#DCE8F5;font-weight:600}
+button:enabled{cursor:pointer}button:disabled{opacity:.6}button:focus-visible,input:focus-visible{outline:3px solid #2563EB;outline-offset:-3px}
 input{display:block;box-sizing:border-box;width:100%}p{margin:.35rem 0}
 </style>
-<button id="listen" type="button"></button>
 <p id="notice"></p><button id="record" type="button"></button>
+<button id="listen" type="button"></button>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="review" hidden><label id="label" for="answer"></label><input maxlength="180" id="answer">
 <button id="use" type="button"></button></section>

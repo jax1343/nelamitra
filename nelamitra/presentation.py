@@ -10,11 +10,19 @@ from .guidance import LABEL, evidence
 
 def masthead():
     st.html(Path(__file__).with_name("desk.css"))
-    brand, language = st.columns([3, 1], vertical_alignment="center")
-    with brand:
-        st.html('<div class="wordmark"><i aria-hidden="true"></i>Nelamitra <span lang="kn">ನೆಲಮಿತ್ರ</span></div>')
-    with language:
-        return st.selectbox("ಭಾಷೆ / Language", ["ಕನ್ನಡ", "English"], key="language")
+    if "return_language" in st.session_state:
+        st.session_state.language = st.session_state.pop("return_language")
+    with st.container(key="mast"):
+        brand, language = st.columns([3, 1], vertical_alignment="center")
+        with language:
+            selected = st.selectbox("ಭಾಷೆ / Language", ["ಕನ್ನಡ", "English"], key="language")
+        with brand:
+            locale = "kn" if selected == "ಕನ್ನಡ" else "en"
+            # The native widgets inherit the page language used by screen readers.
+            # Both script literals are fixed here; no case data enters this markup.
+            st.html(f'<div class="brand" lang="{locale}"><i aria-hidden="true"></i>Nelamitra <small lang="kn">ನೆಲಮಿತ್ರ</small></div>'
+                    f'<script>document.documentElement.lang="{locale}";</script>', unsafe_allow_javascript=True)
+    return selected
 
 
 def sample_case(scenario, t):
@@ -28,22 +36,12 @@ def sample_case(scenario, t):
 
 
 def home_header(t):
-    case = sample_case("matching", t)
-    survey = escape(case["land"]["survey_number"])
     st.html(f"""
     <section class="desk-hero" lang="{t('en','kn')}">
-      <div class="desk-intro">
-        <p class="scope">{t('Karnataka · Inheritance','ಕರ್ನಾಟಕ · ವಾರಸತ್ವ')}</p>
-        <h1>{t('Prepare your land inheritance case','ಜಮೀನಿನ ವಾರಸತ್ವ ಪ್ರಕರಣ ಸಿದ್ಧಪಡಿಸಿ')}</h1>
-        <p>{t('Tell your story, compare the names in your records and see what to do next.',
-              'ನಿಮ್ಮ ವಿವರ ತಿಳಿಸಿ, ದಾಖಲೆಗಳಲ್ಲಿನ ಹೆಸರುಗಳನ್ನು ಹೋಲಿಸಿ ಮತ್ತು ಮುಂದಿನ ಹಂತವನ್ನು ತಿಳಿಯಿರಿ.')}</p>
-      </div>
-      <aside class="sample-folio">
-        <div class="paper-title">{t('Fictional land record','ಕಾಲ್ಪನಿಕ ಭೂ ದಾಖಲೆ')}</div>
-        <div class="parcel">{survey}</div>
-        <dl><dt>{t('Village','ಗ್ರಾಮ')}</dt><dd>{escape(case['land']['village'])}</dd>
-        <dt>{t('Name on RTC','ಪಹಣಿಯಲ್ಲಿರುವ ಹೆಸರು')}</dt><dd>{escape(case['names_on_documents']['rtc'])}</dd></dl>
-      </aside>
+      <p class="scope">{t('Karnataka / Land records', 'ಕರ್ನಾಟಕ / ಭೂ ದಾಖಲೆಗಳು')}</p>
+      <h1>{t('Prepare your land inheritance case', 'ಜಮೀನಿನ ವಾರಸತ್ವ ಪ್ರಕರಣ ಸಿದ್ಧಪಡಿಸಿ')}</h1>
+      <p class="intro">{t('Speak or type your family’s account. Compare it with the names on your documents, then decide what to do next.',
+                          'ನಿಮ್ಮ ಕುಟುಂಬದ ವಿವರ ಹೇಳಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ. ದಾಖಲೆಗಳಲ್ಲಿರುವ ಹೆಸರುಗಳನ್ನು ಹೋಲಿಸಿ ಮುಂದಿನ ಹಂತವನ್ನು ನಿರ್ಧರಿಸಿ.')}</p>
     </section>""")
 
 
@@ -62,3 +60,5 @@ def source_list(items, t, marked=()):
                    f'<dt>{escape(t(*label))}</dt><dd>{escape(value)}</dd></div>' for label, value in items)
     if rows:
         st.html(f'<dl class="sources" lang="{t("en","kn")}">{rows}</dl>')
+    else:
+        st.info(t("No source names or land details have been entered yet.", "ಹೆಸರು ಅಥವಾ ಜಮೀನಿನ ವಿವರ ಇನ್ನೂ ನಮೂದಿಸಿಲ್ಲ."))

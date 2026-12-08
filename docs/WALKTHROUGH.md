@@ -5,7 +5,7 @@ Use a fictional case. The demo works with the local simulator and without provid
 | Time | On screen | What to show |
 | --- | --- | --- |
 | 0:00–0:25 | Kannada home | Switch to English if needed. Show the choice between speaking, typing or opening a fictional family. |
-| 0:25–1:15 | Misheard family name | Choose this sample, open it, enter a fictional private approval phrase of at least ten characters and tick the save consent. The two document entries agree. Choose **Correct intake**, change the family answer to the spelling both documents show, tick consent and save. |
+| 0:25–1:15 | Misheard family name | Choose this sample, open it, enter a fictional private approval phrase of at least ten characters and tick the save consent. Compare the three names. Correct the family’s answer in the inline field and select **Save corrected name**. The two document entries keep their original values. |
 | 1:15–2:00 | Approval and resume | Privately retain the resume code. Review the displayed rehearsal payload and approve with the separate phrase. Show the local receipt, lock the screen and resume. The same receipt appears. Keep the resume code and approval phrase off recordings. |
 | 2:00–3:00 | Conflicting documents | Lock and open this second sample. Save with a new fictional phrase. Compare the RTC and death-certificate entries and confirm the originals differ. Add a question in **JanAI Café handoff**, save it and download **Printable private summary**. The conflicting case stays open for review. |
 
@@ -14,6 +14,8 @@ For a shorter happy-path demo, **Matching names** goes directly to approval afte
 ## Browser evidence
 
 These images come from the running Streamlit app. The desktop view is 1280 × 900. The simulated phone viewport is 390 × 844.
+
+For the responsive audit, add `--layouts out/layouts` to the browser walkthrough command below. It captures the main journeys, negative cases and printable handoff at 390, 820 and 1280 pixels wide. It uses temporary synthetic cases.
 
 ![English home](screens/home-english.png)
 
