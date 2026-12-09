@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light}body{color:#142B4A;font:1rem/1.55 "Segoe UI","Nirmala UI",sans-serif;margin:0}
+button,input{font:inherit;min-height:44px;margin:.2rem 0;padding:.35rem .75rem;border:1px solid #8096af;border-radius:4px;background:#fff;color:inherit}
+#record:enabled{border-color:#315B8A;color:#142B4A;background:#DCE8F5;font-weight:600}
+button:enabled{cursor:pointer}button:disabled{opacity:.6}button:focus-visible,input:focus-visible{outline:3px solid #2563EB;outline-offset:-3px}
+input{display:block;box-sizing:border-box;width:100%}p{margin:.35rem 0}
+</style>
+<p id="notice"></p><button id="record" type="button"></button>
+<button id="listen" type="button"></button>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="review" hidden><label id="label" for="answer"></label><input maxlength="180" id="answer">
+<button id="use" type="button"></button></section>
+<script>
+const el = id => document.getElementById(id);
+const host = document.referrer ? new URL(document.referrer).origin : location.origin;
+const send = (type, data) => parent.postMessage({isStreamlitMessage:true,type,...data}, host);
+let args, recognizer;
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+function setStatus(text) { el("status").textContent = text; }
+function clearReview() { el("review").hidden = true; el("answer").value = ""; }
+window.addEventListener("message", event => {
+  if (event.source !== parent || event.origin !== host || event.data.type !== "streamlit:render") return;
+  const next = event.data.args;
+  if (args && (args.target !== next.target || args.lang !== next.lang)) {
+    if (recognizer) { recognizer.onresult = null; recognizer.abort(); }
+    clearReview(); setStatus("");
+  }
+  args = next;
+  for (const id of ["notice","record"]) el(id).hidden = Boolean(args.listen_only);
+  if (args.listen_only) {
+    el("listen").textContent = args.listen;
+    el("listen").disabled = !("speechSynthesis" in window);
+    document.documentElement.lang = args.lang;
+    return;
+  }
+  el("answer").maxLength = args.target === "story" ? 1500 : 180;
+  document.documentElement.lang = args.lang;
+  for (const id of ["listen","notice","record","label","use"]) el(id).textContent = args[id];
+  el("listen").disabled = !("speechSynthesis" in window);
+  el("record").disabled = !Recognition || !window.isSecureContext;
+  if (el("record").disabled) setStatus(args.fallback);
+});
+el("listen").onclick = () => {
+  const speech = new SpeechSynthesisUtterance(args.prompt);
+  speech.lang = args.lang;
+  speech.onerror = () => setStatus(args.fallback);
+  speechSynthesis.cancel(); speechSynthesis.speak(speech);
+};
+el("record").onclick = () => {
+  clearReview();
+  const active = new Recognition();
+  recognizer = active;
+  active.lang = args.lang;
+  active.interimResults = false;
+  active.onstart = () => { el("record").disabled = true; setStatus(args.listening); };
+  active.onend = () => { el("record").disabled = false; };
+  active.onerror = () => setStatus(args.fallback);
+  active.onresult = event => {
+    el("answer").value = event.results[0][0].transcript.slice(0,el("answer").maxLength);
+    el("review").hidden = false; setStatus(""); el("answer").focus();
+  };
+  try { active.start(); } catch { setStatus(args.fallback); }
+};
+el("use").onclick = () => {
+  const value = el("answer").value.trim();
+  if (!value) return;
+  send("streamlit:setComponentValue", {dataType:"json", value:{id:crypto.randomUUID(),target:args.target,value}});
+  clearReview();
+};
+new ResizeObserver(() => send("streamlit:setFrameHeight", {height:document.body.scrollHeight + 6})).observe(document.body);
+send("streamlit:componentReady", {apiVersion:1});
+</script></html>

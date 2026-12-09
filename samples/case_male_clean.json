@@ -1,0 +1,10 @@
+{
+  "deceased_name": "Demo Ravi",
+  "land": {"survey_number": "DEMO-45", "village": "Demo Village"},
+  "names_on_documents": {"rtc": "Demo Ravi", "death_certificate": "Demo Ravi"},
+  "has_will": false,
+  "document_sources": {"rtc": "copy", "death_certificate": "copy"},
+  "dispute": false,
+  "children": [{"name":"Demo Asha","gender":"F","alive_at_death":true}],
+  "documents": {"rtc": true, "death_certificate": true}
+}
