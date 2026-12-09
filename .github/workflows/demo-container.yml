@@ -1,0 +1,54 @@
+name: Demo container rehearsal
+on:
+  push:
+    branches: [codex/judging-rehearsal, codex/demo-release]
+    paths:
+      - ".github/workflows/demo-container.yml"
+      - "app.py"
+      - "demo_cli.py"
+      - "nelamitra/**"
+      - ".streamlit/**"
+      - "samples/**"
+      - "requirements.txt"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "render.yaml"
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build image and recover a fictional case after replacement
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t nelamitra-demo .
+          docker volume create rehearsal >/dev/null
+          start_app() {
+            docker run -d --name demo -v rehearsal:/data -p 127.0.0.1:8501:8501 nelamitra-demo >/dev/null
+            curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8501/_stcore/health | grep -qx ok
+          }
+          start_app
+          result=$(docker exec demo python demo_cli.py samples/case_kannada.json --approve-simulation)
+          grep -qx 'SIMULATION: complete' <<<"$result"
+          code=$(sed -n 's/^Private resume code: //p' <<<"$result")
+          receipt=$(sed -n 's/^Local receipt: //p' <<<"$result")
+          test -n "$code" && test -n "$receipt"
+          docker rm -f demo >/dev/null
+          start_app
+          printf '%s\n%s\n' "$code" "$receipt" | docker exec -i demo python -c '
+          import os, sqlite3, sys
+          from nelamitra.store import Store
+          from pathlib import Path
+          directory = Path(os.environ["NELAMITRA_DATA_DIR"])
+          code, expected = sys.stdin.read().splitlines()
+          _, state = Store(directory).read(code)
+          assert state["phase"] == "complete" and state["seen"]["receipt"] == expected
+          with sqlite3.connect(directory / "sandbox.sqlite3") as db:
+              assert db.execute("select receipt from receipts").fetchall() == [(expected,)]
+          print("Same encrypted case and single receipt recovered from the mounted volume.")'

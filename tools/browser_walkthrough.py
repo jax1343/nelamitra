@@ -1,5 +1,6 @@
 """Replay the synthetic judging demo in a real browser. Requires optional Playwright."""
 import argparse
+from contextlib import contextmanager, ExitStack
 import os
 from pathlib import Path
 import re
@@ -40,7 +41,7 @@ def audit_layout(page, name, directory, anchor=None):
     page.set_viewport_size(original)
 
 
-def run(url, channel, screenshots, layouts):
+def run(url, channel, screenshots, layouts, restart):
     with sync_playwright() as driver:
         browser = driver.chromium.launch(channel=channel)
         try:
@@ -185,11 +186,23 @@ def run(url, channel, screenshots, layouts):
                     button("Lock and clear this screen").click()
                     expect(page.locator(".desk-hero h1")).to_be_visible()
                     context.close()
+                    restart()
                     context = browser.new_context()
                     page = context.new_page()
                     page.goto(url)
                     expect(page.locator(".desk-hero h1")).to_contain_text("ವಾರಸತ್ವ")
                     choose("language", "English")
+                    page.get_by_text("Resume a case", exact=True).click()
+                    context.set_offline(True)
+                    assert not page.evaluate("""async () => {
+                        try { await fetch('/_stcore/health', {cache: 'no-store'}); return true; }
+                        catch { return false; }
+                    }""")
+                    context.set_offline(False)
+                    page.reload()
+                    expect(page.locator(".desk-hero h1")).to_be_visible()
+                    if page.locator("html").get_attribute("lang") == "kn":
+                        choose("language", "English")
                     page.get_by_text("Resume a case", exact=True).click()
                     if layouts:
                         page.get_by_label("Private code", exact=True).fill("invalid-example")
@@ -200,10 +213,35 @@ def run(url, channel, screenshots, layouts):
                     button("Unlock case").click()
                     expect(page.get_by_text(receipt.strip(), exact=True).first).to_be_visible()
                     expect(button("I approve this sandbox rehearsal")).to_have_count(0)
+                    print("Passed: same receipt after server replacement and browser reconnect", flush=True)
                 print(f"Passed: {scenario}", flush=True)
                 context.close()
         finally:
             browser.close()
+
+
+@contextmanager
+def local_server(port, data):
+    url = f"http://127.0.0.1:{port}"
+    server = subprocess.Popen([sys.executable, "-m", "streamlit", "run", "app.py", "--server.headless=true",
+        "--server.address=127.0.0.1", f"--server.port={port}"], cwd=ROOT,
+        env=dict(os.environ, NELAMITRA_DATA_DIR=data), stdout=subprocess.DEVNULL)
+    try:
+        for _ in range(80):
+            if server.poll() is not None:
+                raise RuntimeError("Streamlit stopped")
+            try:
+                with urlopen(url + "/_stcore/health", timeout=2) as response:
+                    if response.read().strip() == b"ok":
+                        break
+            except URLError:
+                time.sleep(.25)
+        else:
+            raise RuntimeError("Health check timed out")
+        yield url
+    finally:
+        server.terminate()
+        server.wait(timeout=10)
 
 
 def main():
@@ -216,26 +254,12 @@ def main():
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        url = f"http://127.0.0.1:{port}"
-        server = subprocess.Popen([sys.executable, "-m", "streamlit", "run", "app.py", "--server.headless=true",
-            "--server.address=127.0.0.1", f"--server.port={port}"], cwd=ROOT,
-            env=dict(os.environ, NELAMITRA_DATA_DIR=data), stdout=subprocess.DEVNULL)
-        try:
-            for _ in range(80):
-                if server.poll() is not None:
-                    raise RuntimeError("Streamlit stopped")
-                try:
-                    with urlopen(url + "/_stcore/health", timeout=2) as response:
-                        if response.read().strip() == b"ok":
-                            break
-                except URLError:
-                    time.sleep(.25)
-            else:
-                raise RuntimeError("Health check timed out")
-            run(url, args.channel, args.screenshots, args.layouts)
-        finally:
-            server.terminate()
-            server.wait(timeout=10)
+        with ExitStack() as running:
+            def restart():
+                running.close()
+                return running.enter_context(local_server(port, data))
+
+            run(restart(), args.channel, args.screenshots, args.layouts, restart)
 
 
 if __name__ == "__main__":

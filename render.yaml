@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: nelamitra-demo
+    runtime: docker
+    branch: codex/demo-release
+    region: singapore
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: "off"
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PORT
+        value: "8501"
+      - key: NELAMITRA_DATA_DIR
+        value: /data
+    disk:
+      name: fictional-cases
+      mountPath: /data
+      sizeGB: 1
