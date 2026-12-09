@@ -31,7 +31,14 @@ jobs:
           docker volume create rehearsal >/dev/null
           start_app() {
             docker run -d --name demo -v rehearsal:/data -p 127.0.0.1:8501:8501 nelamitra-demo >/dev/null
-            curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8501/_stcore/health | grep -qx ok
+            for attempt in {1..30}; do
+              if [ "$(curl --max-time 2 -fsS http://127.0.0.1:8501/_stcore/health)" = ok ]; then
+                return 0
+              fi
+              sleep 1
+            done
+            docker logs demo
+            return 1
           }
           start_app
           result=$(docker exec demo python demo_cli.py samples/case_kannada.json --approve-simulation)
