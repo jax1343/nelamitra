@@ -17,6 +17,8 @@ On Linux or macOS, substitute `.venv/bin/python` for the Windows interpreter pat
 
 ## Three-minute walkthrough
 
+[Download the 56-second offline demo](docs/nelamitra-judging-demo.mp4). This captioned walkthrough uses screens from two fictional cases. It shows a citizen-approved rehearsal and a document discrepancy referred to the café.
+
 The [judging walkthrough](docs/WALKTHROUGH.md) has desktop and mobile screenshots, a timed demo and browser verification instructions. The home screen offers matching names, a misheard family name or conflicting documents in either language.
 
 1. Select Kannada or English and choose the sample family. Confirm the details and choose a private citizen approval phrase. Save the case and keep its resume code. The two secrets have different purposes.

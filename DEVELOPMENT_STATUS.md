@@ -1,6 +1,15 @@
-# Development status · 8 December 2026
+# Development status · 9 December 2026
 
-Internal delivery deadline **10 December 2026**, India time. Team-reported competition deadline **13 December**.
+Internal delivery deadline **10 December 2026**, India time. Confirm the organizer's final submission cutoff against the team invitation.
+
+## December 9 release rehearsal
+
+- Cloned the release from GitHub and installed its pinned requirements in a new Python 3.11 environment. The dependency check and all 23 automated tests passed.
+- Rehearsed all four synthetic browser journeys in Edge and captured 14 states at three viewport widths. After replacing the local server process, the browser encountered a simulated network interruption, reconnected, and the citizen reopened the same receipt using a private resume code. Unsaved edits on disconnect remain a known limitation.
+- Built the Docker image on GitHub's Linux runner. The first health probe received a reset during startup. After fixing the probe, the Linux rehearsal created an approved fictional Kannada case, replaced the container, reopened its encrypted case on the same volume, and found exactly one matching receipt. [Passing container rehearsal](https://github.com/jax1343/nelamitra/actions/runs/48309916790)
+- Produced a captioned 56-second offline MP4 from the browser rehearsal and verified full decoding and playback in Edge. The walkthrough also includes a field trial sheet. [Backup demo](docs/nelamitra-judging-demo.mp4)
+- Prepared the Render configuration for a single Docker service with durable SQLite storage. An account-authorized deployment, a public HTTPS check from a separate phone, and a restart on that host are pending. No hosting charges were initiated in the rehearsal.
+- Pending human evidence: Kannada dictation on Android, an unaided café operator handoff and research-team sign-off on the specific Karnataka scenario. Optional Lyzr and Sarvam live accuracy, latency and costs are unmeasured. No physical device appeared in the Android device list on this laptop.
 
 ## Civic interface redesign
 
@@ -107,5 +116,7 @@ Baseline on Python 3.11.9: unittest discovery failed (missing tests directory). 
 5. **After verification** Integrate only approved legal rules and authorized government test endpoints. Re-test against versioned fixtures before release.
 
 ## Request for the research team
+
+The Kalaburagi district administration lists RTC, mutation extract and status services. Its general service description is a starting point. Please identify the official inheritance-specific instructions for the demo district and date, what a reviewer should do when the two spellings differ, and how these steps should be explained in Kannada. [Government Bhoomi service description](https://kalaburagi.nic.in/en/service/land-records/)
 
 Please supply jurisdiction and effective dates, primary source text and reviewer sign-off for supported inheritance scenarios, mandatory documents and exceptions, dispute/referral criteria, notice periods and escalation contacts. Please verify case consent, retention and operator access requirements. For each approved agency test API, provide owner authorization, contract, authentication method and synthetic test identifiers through the appropriate secure channel. Please review Kannada prompts with native speakers. These are open requests for the research handoff.

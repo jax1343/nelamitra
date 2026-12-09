@@ -2,6 +2,8 @@
 
 Use a fictional case. The demo works with the local simulator and without provider keys. The family answer, both document entries and the demo register each have an identified source. The app does not establish legal ownership.
 
+**Offline backup:** [Download the 56-second MP4](nelamitra-judging-demo.mp4). It uses captioned screens captured from the application and plays without audio. It shows intake, confirmation, a local receipt and a second family's café handoff.
+
 | Time | On screen | What to show |
 | --- | --- | --- |
 | 0:00–0:25 | Kannada home | Switch to English if needed. Show the choice between speaking, typing or opening a fictional family. |
@@ -18,6 +20,20 @@ To challenge the demo, open **Matching names**, leave the two names unchanged, m
 Ask a Kannada speaker to describe an invented family case in their own words on an Android phone. Let them use the microphone, review the text, correct a name, save the draft and explain the next step unaided. Record the phone/browser, elapsed time, corrections, and where they needed help. Repeat once with microphone permission denied. Count transcription errors separately from incorrect or missed suggestions.
 
 Give only the exported fictional summary to a café operator. Ask which spellings came from a document, what remains unknown, who agreed to act, and whether anything was filed. Record their answers before explaining the intended workflow. Report observed times, costs and misunderstandings with the number of participants.
+
+Record one row per completed exercise. Use participant roles and fictional facts only.
+
+| Exercise | Device / language | Time | Corrections / help needed | Participant's own explanation of the next step |
+| --- | --- | --- | --- | --- |
+| Family, microphone allowed | | | | |
+| Family, microphone denied | | | | |
+| Operator, summary only | | | | |
+
+## Public demo setup
+
+The release includes a [Render Blueprint](../render.yaml) for a single Docker instance in Singapore with a 1 GB disk mounted at `/data`. Select branch `codex/demo-release` when importing the Blueprint. The dashboard shows the recurring charge before creation. The release runs with fictional data and without speech-provider keys. The assigned HTTPS address is available after deployment.
+
+From another device on mobile data, open the assigned address, save a fictional case and privately retain its resume code and receipt. Redeploy the service, open a fresh browser session and verify the same receipt. Check that the family can still download its summary. Publish the judge link only after this check succeeds. [Render persistent disk guide](https://render.com/docs/disks)
 
 ## Browser evidence
 
