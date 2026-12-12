@@ -1,6 +1,12 @@
-# Development status · 9 December 2026
+# Development status · 12 December 2026
 
-Internal delivery deadline **10 December 2026**, India time. Confirm the organizer's final submission cutoff against the team invitation.
+The organizer's November 27 shortlist email gives **13 December 2026** as the prototype-development deadline. The email gives no cutoff time. The December 7 assignment email requests mentor approval before submission. The team leader finalizes the entry in the HackCulture event dashboard.
+
+## December 12 submission review
+
+The tested prototype is [release 2e796dd](https://github.com/jax1343/nelamitra/tree/2e796dd7d634ea898ab8405dc417d435d0a3f8f6). All 23 automated tests and all four browser journeys passed again, including recovery of the same receipt after server replacement and browser reconnection. The source, ZIP and 56-second demo downloaded without signing in. The local Kannada home screen opened in Edge.
+
+The working app runs locally. A public interactive deployment, physical Android voice test, independent operator trial and Karnataka guidance review remain unverified. The team has a saved prototype entry. Mentor approval and final submission still need confirmation.
 
 ## December 9 release rehearsal
 
